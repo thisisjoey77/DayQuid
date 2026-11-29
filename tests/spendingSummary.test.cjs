@@ -16,11 +16,11 @@ test("groups each payment once per context, including untagged payments", () => 
   const entries = [
     { amount: 25, context: ["date", "gift", "date"] },
     { amount: 10, context: ["date"] },
-    { amount: 5, context: [] },
+    { amount: 50, context: [] },
   ];
   assert.equal(
     JSON.stringify(context.exports.spendingByTag(entries, "context")),
-    JSON.stringify([["date", 35], ["gift", 25], ["", 5]]),
+    JSON.stringify([["date", 35], ["gift", 25], ["", 50]]),
   );
 });
 
@@ -31,7 +31,20 @@ test("includes scheduled charges and preserves unassigned category totals", () =
   ];
   assert.equal(
     JSON.stringify(context.exports.spendingByTag(entries, "general")),
-    JSON.stringify([["", 15], ["food", 10]]),
+    JSON.stringify([["food", 10], ["", 15]]),
   );
   assert.equal(JSON.stringify(context.exports.spendingByTag(entries, "specific")), JSON.stringify([["cafe", 25]]));
+});
+
+test("places missing and unassigned tags after all tagged spending", () => {
+  const entries = [
+    { amount: 100, general: "" },
+    { amount: 200, general: "missing" },
+    { amount: 10, general: "food" },
+    { amount: 20, general: "travel" },
+  ];
+  assert.equal(
+    JSON.stringify(context.exports.spendingByTag(entries, "general", (id) => ["food", "travel"].includes(id))),
+    JSON.stringify([["travel", 20], ["food", 10], ["", 100], ["missing", 200]]),
+  );
 });

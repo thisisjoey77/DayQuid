@@ -13,7 +13,7 @@ function Group({ kind, title, entries, total }: {
   total: number;
 }) {
   const { tag } = useLedger();
-  const rows = spendingByTag(entries, kind);
+  const rows = spendingByTag(entries, kind, (id) => Boolean(tag(kind, id)));
   return (
     <div className="group">
       <h2>{title}</h2>
