@@ -164,7 +164,7 @@ a.brand { color: inherit; }
 .bar-track { height: 3px; background: var(--line); }
 .bar-fill { height: 100%; background: var(--accent); }
 
-.tags-page { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.tags-page { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 32px; }
 .subscriptions-page { display: flex; flex-direction: column; gap: 28px; }
 .subscription-form {
   display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
@@ -199,7 +199,6 @@ a.brand { color: inherit; }
 }
 .subscription-history-row:first-child { border-top: 0; }
 .subscription-plan-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-@media (max-width: 1000px) { .tags-page { grid-template-columns: 1fr; } }
 @media (max-width: 720px) {
   .subscription-history-row { grid-template-columns: 1fr 1fr; }
   .subscription-history-row span:last-child { grid-column: 1 / -1; }
@@ -317,6 +316,8 @@ label input { color: var(--text); font-size: 14px; }
 .tl-add { padding-top: 16px; }
 .col { width: 44px; }
 .col-preview { width: 110px; }
+.tl-row .col-preview { min-width: 0; max-width: 100%; overflow: hidden; }
+.tl-row .col-preview .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .col-x { width: 64px; overflow: hidden; text-align: right; }
 .remove-tag {
   width: 64px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
@@ -342,8 +343,9 @@ label input { color: var(--text); font-size: 14px; }
 
 @media (max-width: 600px) {
   .tags-page { gap: 36px; }
-  .tl-head, .tl-row { grid-template-columns: minmax(0, 1fr) 36px 36px minmax(56px, max-content) 48px; gap: 5px; }
-  .tl-head .col { overflow: visible; }
+  .tl-head, .tl-row { grid-template-columns: minmax(0, 1fr) 36px 36px 56px 48px; gap: 5px; }
+  .tl-head .col { width: 36px; overflow: visible; }
+  .tl-head .col-preview { width: 56px; }
   .tl-head .col:nth-of-type(3) { font-size: 0; }
   .tl-head .col:nth-of-type(3)::after { content: "BG"; font-size: 12px; }
   .tl-row .col { width: 34px; }
