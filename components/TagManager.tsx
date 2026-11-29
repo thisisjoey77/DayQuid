@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useState } from "react";
 import { useLedger, type Kind } from "@/lib/store";
 import { Chip } from "./Chip";
+import { SlidingTabs } from "./SlidingTabs";
 
 function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: string }) {
   const { general, specific, context, entries, subscriptions, addTag, updateTag, removeTag } = useLedger();
@@ -171,63 +172,16 @@ export function TagManager() {
     { kind: "specific", title: "Merchants", hint: "Who you paid, such as a store or service." },
     { kind: "context", title: "Context tags", hint: "Optional labels such as Date, Gift, or Travel. A payment can have several." },
   ];
-  const [selected, setSelected] = useState(0);
-  const [direction, setDirection] = useState<"next" | "previous">("next");
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const select = (index: number) => {
-    if (index === selected) return;
-    setDirection(index > selected ? "next" : "previous");
-    setSelected(index);
-  };
-
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
-    let next: number;
-    switch (event.key) {
-      case "ArrowRight": next = (index + 1) % sections.length; break;
-      case "ArrowLeft": next = (index + sections.length - 1) % sections.length; break;
-      case "Home": next = 0; break;
-      case "End": next = sections.length - 1; break;
-      default: return;
-    }
-    event.preventDefault();
-    select(next);
-    tabRefs.current[next]?.focus();
-  };
-
   return (
     <div className="tags-page">
-      <div className="tag-tabs" role="tablist" aria-label="Choose tags to edit">
-        <span aria-hidden="true" className="tag-tabs-indicator" style={{ transform: `translateX(${selected * 100}%)` }} />
-        {sections.map((section, index) => (
-          <button
-            key={section.kind}
-            ref={(element) => { tabRefs.current[index] = element; }}
-            id={`tag-tab-${section.kind}`}
-            type="button"
-            role="tab"
-            aria-selected={selected === index}
-            aria-controls={`tag-panel-${section.kind}`}
-            tabIndex={selected === index ? 0 : -1}
-            onClick={() => select(index)}
-            onKeyDown={(event) => onKeyDown(event, index)}
-          >
-            {section.title}
-          </button>
-        ))}
-      </div>
-      {sections.map((section, index) => (
-        <div
-          key={section.kind}
-          id={`tag-panel-${section.kind}`}
-          role="tabpanel"
-          aria-labelledby={`tag-tab-${section.kind}`}
-          hidden={selected !== index}
-          className={`tag-panel slide-${direction}`}
-        >
-          <TagList {...section} />
-        </div>
-      ))}
+      <SlidingTabs
+        label="Choose tags to edit"
+        items={sections.map((section) => ({
+          id: section.kind,
+          label: section.title,
+          content: <TagList {...section} />,
+        }))}
+      />
     </div>
   );
 }

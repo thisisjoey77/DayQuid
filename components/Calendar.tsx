@@ -112,7 +112,7 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
           {view === "month" && <MonthView cursor={cur} onOpen={(d) => router.push(dayPath(d))} compact={compact} appearance={appearance} />}
         </section>
         <aside className="side">
-          <Summary entries={inRange} total={total} subscriptionTotal={subscriptionTotal} />
+          <Summary entries={inRange} subscriptions={subscriptionCharges} total={total} subscriptionTotal={subscriptionTotal} />
         </aside>
       </div>
     </main>
