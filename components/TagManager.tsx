@@ -5,15 +5,19 @@ import { useLedger, type Kind } from "@/lib/store";
 import { Chip } from "./Chip";
 
 function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: string }) {
-  const { general, specific, addTag, updateTag, removeTag } = useLedger();
-  const tags = kind === "general" ? general : specific;
-  const { entries } = useLedger();
+  const { general, specific, context, entries, subscriptions, addTag, updateTag, removeTag } = useLedger();
+  const tags = kind === "general" ? general : kind === "specific" ? specific : context;
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [replacementId, setReplacementId] = useState("");
   const pendingTag = tags.find((tag) => tag.id === pendingDelete);
-  const affectedCount = entries.filter((entry) => entry[kind] === pendingDelete).length;
+  const affectedCount = entries.filter((entry) => kind === "context"
+    ? pendingDelete !== null && entry.context.includes(pendingDelete)
+    : entry[kind] === pendingDelete).length;
+  const affectedSubscriptions = subscriptions.filter((subscription) => kind === "context"
+    ? pendingDelete !== null && subscription.context.includes(pendingDelete)
+    : subscription[kind] === pendingDelete).length;
 
   useEffect(() => {
     if (!pendingDelete) return;
@@ -123,10 +127,13 @@ function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: strin
             <p id="tag-delete-description" className="muted">
               {affectedCount === 1
                 ? "1 expenditure uses this tag."
-                : `${affectedCount} expenditures use this tag.`} Choose where to move them.
+                : `${affectedCount} expenditures use this tag.`}{" "}
+              {affectedSubscriptions === 1
+                ? "1 subscription uses it."
+                : `${affectedSubscriptions} subscriptions use it.`} Choose where to move them.
             </p>
             <label>
-              Move expenditures to
+              Move uses to
               <select
                 autoFocus
                 value={replacementId}
@@ -163,13 +170,18 @@ export function TagManager() {
     <div className="tags-page">
       <TagList
         kind="general"
-        title="General tags"
+        title="Categories"
         hint="Broad categories shown in totals and summaries, such as Food or Transportation."
       />
       <TagList
         kind="specific"
-        title="Specific tags"
-        hint="What the payment was for, such as a store or service."
+        title="Merchants"
+        hint="Who you paid, such as a store or service."
+      />
+      <TagList
+        kind="context"
+        title="Context tags"
+        hint="Optional labels such as Date, Gift, or Travel. A payment can have several."
       />
     </div>
   );

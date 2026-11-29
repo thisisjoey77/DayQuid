@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { repository } from "./repository";
+import { migrateData } from "./migrate";
 
 export type Tag = { id: string; name: string; color: string; bg: string };
 export type Entry = {
@@ -19,6 +20,7 @@ export type Entry = {
   note: string;
   general: string;
   specific: string;
+  context: string[];
 };
 export type SubscriptionCadence = "monthly" | "yearly";
 export type SubscriptionPlan = {
@@ -29,12 +31,14 @@ export type SubscriptionPlan = {
 };
 export type Subscription = {
   id: string;
+  general: string;
   specific: string;
+  context: string[];
   endsOn: string;
   plans: SubscriptionPlan[];
 };
-export type Kind = "general" | "specific";
-export type Data = { general: Tag[]; specific: Tag[]; entries: Entry[]; subscriptions: Subscription[] };
+export type Kind = "general" | "specific" | "context";
+export type Data = { general: Tag[]; specific: Tag[]; context: Tag[]; entries: Entry[]; subscriptions: Subscription[] };
 
 const uid = () => crypto.randomUUID();
 
@@ -44,9 +48,7 @@ const seed = (): Data => {
     g("Food", "#5c4a1a", "#fbeab8"),
     g("Groceries", "#2f4a22", "#d5e8c8"),
     g("Transportation", "#555555", "#ececea"),
-    g("Date", "#6b2d4a", "#f3d3e2"),
     g("Personal", "#ffffff", "#2f5a4e"),
-    g("Subscription", "#ffffff", "#5a3c8c"),
   ];
   const s = (name: string, color: string, bg: string): Tag => ({ id: uid(), name, color, bg });
   const specific = [
@@ -54,11 +56,8 @@ const seed = (): Data => {
     s("Uber", "#ffffff", "#000000"),
     s("Lime", "#000000", "#5fd33e"),
     s("Zipcar", "#ffffff", "#66a52f"),
-    s("Restaurant", "#ffffff", "#ee7a30"),
-    s("Vending", "#000000", "#a9d6e0"),
-    s("Hotel", "#c4e05a", "#243624"),
   ];
-  return { general, specific, entries: [], subscriptions: [] };
+  return { general, specific, context: [], entries: [], subscriptions: [] };
 };
 
 const sortPlans = (plans: SubscriptionPlan[]) =>
@@ -66,18 +65,7 @@ const sortPlans = (plans: SubscriptionPlan[]) =>
 
 const normalizeData = (value: Data | null): Data => {
   if (!value) return seed();
-  return {
-    general: Array.isArray(value.general) ? value.general : [],
-    specific: Array.isArray(value.specific) ? value.specific : [],
-    entries: Array.isArray(value.entries) ? value.entries : [],
-    subscriptions: Array.isArray(value.subscriptions)
-      ? value.subscriptions.map((subscription) => ({
-          ...subscription,
-          endsOn: subscription.endsOn ?? "",
-          plans: sortPlans(Array.isArray(subscription.plans) ? subscription.plans : []),
-        }))
-      : [],
-  };
+  return migrateData(value);
 };
 
 type Ctx = {
@@ -88,6 +76,7 @@ type Ctx = {
   retrySave: () => void;
   general: Tag[];
   specific: Tag[];
+  context: Tag[];
   entries: Entry[];
   subscriptions: Subscription[];
   tag: (kind: Kind, id: string) => Tag | undefined;
@@ -98,7 +87,7 @@ type Ctx = {
   updateTag: (kind: Kind, id: string, patch: Partial<Tag>) => void;
   removeTag: (kind: Kind, id: string, replacementId?: string) => void;
   addSubscription: (subscription: Omit<Subscription, "id" | "plans"> & { plans: Omit<SubscriptionPlan, "id">[] }) => void;
-  updateSubscription: (id: string, patch: Partial<Pick<Subscription, "specific" | "endsOn">>) => void;
+  updateSubscription: (id: string, patch: Partial<Pick<Subscription, "general" | "specific" | "context" | "endsOn">>) => void;
   addSubscriptionPlan: (subscriptionId: string, plan: Omit<SubscriptionPlan, "id">) => void;
   removeSubscription: (id: string) => void;
 };
@@ -106,7 +95,7 @@ type Ctx = {
 const LedgerContext = createContext<Ctx | null>(null);
 
 export function LedgerProvider({ children, userId, token }: { children: ReactNode; userId: string; token: string }) {
-  const [data, setData] = useState<Data>({ general: [], specific: [], entries: [], subscriptions: [] });
+  const [data, setData] = useState<Data>({ general: [], specific: [], context: [], entries: [], subscriptions: [] });
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -164,6 +153,7 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
       retrySave: () => setSaveAttempt((n) => n + 1),
       general: data.general,
       specific: data.specific,
+      context: data.context,
       entries: data.entries,
       subscriptions: data.subscriptions,
       tag,
@@ -191,14 +181,19 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
           ...d,
           [kind]: d[kind].filter((t) => t.id !== id),
           entries: d.entries.map((e) =>
-            e[kind] === id ? { ...e, [kind]: replacementId } : e,
+            kind === "context"
+              ? { ...e, context: e.context.includes(id)
+                  ? [...new Set(e.context.flatMap((tagId) => tagId === id ? (replacementId ? [replacementId] : []) : [tagId]))]
+                  : e.context }
+              : e[kind] === id ? { ...e, [kind]: replacementId } : e,
           ),
-          subscriptions:
-            kind === "specific"
-              ? d.subscriptions.map((subscription) =>
-                  subscription.specific === id ? { ...subscription, specific: replacementId } : subscription,
-                )
-              : d.subscriptions,
+          subscriptions: d.subscriptions.map((subscription) =>
+            kind === "context"
+              ? { ...subscription, context: subscription.context.includes(id)
+                  ? [...new Set(subscription.context.flatMap((tagId) => tagId === id ? (replacementId ? [replacementId] : []) : [tagId]))]
+                  : subscription.context }
+              : subscription[kind] === id ? { ...subscription, [kind]: replacementId } : subscription,
+          ),
         })),
       addSubscription: (subscription) =>
         setData((d) => ({
@@ -240,7 +235,7 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
           subscriptions: d.subscriptions.filter((subscription) => subscription.id !== id),
         })),
     }),
-    [data, ready, tag],
+    [data, ready, loadError, saveError, tag],
   );
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;

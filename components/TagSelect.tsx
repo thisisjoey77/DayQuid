@@ -77,3 +77,36 @@ export function TagSelect({
     </div>
   );
 }
+
+export function ContextSelect({
+  value,
+  onChange,
+  tags,
+}: {
+  value: string[];
+  onChange: (ids: string[]) => void;
+  tags: Tag[];
+}) {
+  return (
+    <details className="tsel context-select">
+      <summary className="tsel-btn">
+        <span>{value.length ? `Context (${value.length})` : "Context (optional)"}</span>
+      </summary>
+      <div className="tsel-menu">
+        {!tags.length && <span className="tsel-opt muted">Add context tags on the Tags page</span>}
+        {tags.map((tag) => (
+          <label key={tag.id} className="tsel-opt context-option">
+            <input
+              type="checkbox"
+              checked={value.includes(tag.id)}
+              onChange={(event) => onChange(
+                event.target.checked ? [...value, tag.id] : value.filter((id) => id !== tag.id),
+              )}
+            />
+            <Chip tag={tag} />
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}

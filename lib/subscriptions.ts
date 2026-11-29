@@ -1,5 +1,5 @@
 import { addDays, fmt, parse } from "./date";
-import type { Subscription, SubscriptionCadence, Tag } from "./store";
+import type { Subscription, SubscriptionCadence } from "./store";
 
 type Range = { from: string; to: string };
 
@@ -47,15 +47,13 @@ const firstOccurrence = (startsOn: string, cadence: SubscriptionCadence, floor: 
 const minDate = (a: string, b: string) => (a <= b ? a : b);
 const maxDate = (a: string, b: string) => (a >= b ? a : b);
 
-const subscriptionGeneralTagId = (general: Tag[]) =>
-  general.find((tag) => tag.name.trim().toLowerCase() === "subscription")?.id ?? "";
-
 export type SubscriptionCharge = {
   id: string;
   date: string;
   amount: number;
   general: string;
   specific: string;
+  context: string[];
   note: string;
   subscriptionId: string;
 };
@@ -63,9 +61,7 @@ export type SubscriptionCharge = {
 export function subscriptionChargesInRange(
   subscriptions: Subscription[],
   range: Range,
-  generalTags: Tag[],
 ): SubscriptionCharge[] {
-  const subscriptionGeneral = subscriptionGeneralTagId(generalTags);
   const charges: SubscriptionCharge[] = [];
 
   for (const subscription of subscriptions) {
@@ -93,8 +89,9 @@ export function subscriptionChargesInRange(
           id: `${subscription.id}:${plan.id}:${fmt(cursor)}`,
           date: fmt(cursor),
           amount: plan.amount,
-          general: subscriptionGeneral,
+          general: subscription.general,
           specific: subscription.specific,
+          context: subscription.context,
           note: `Subscription (${plan.cadence})`,
           subscriptionId: subscription.id,
         });

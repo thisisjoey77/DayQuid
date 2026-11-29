@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLedger, type Entry } from "@/lib/store";
 import { money } from "@/lib/date";
 import { Chip } from "./Chip";
-import { TagSelect } from "./TagSelect";
+import { ContextSelect, TagSelect } from "./TagSelect";
 
 type Values = Omit<Entry, "id">;
 
@@ -17,13 +17,14 @@ export function EntryForm({
   initial?: Entry;
   onDone?: () => void;
 }) {
-  const { general, specific, addEntry, updateEntry } = useLedger();
+  const { general, specific, context, addEntry, updateEntry } = useLedger();
   const amountRef = useRef<HTMLInputElement>(null);
   const [v, setV] = useState({
     date: initial?.date ?? defaultDate ?? "",
     amount: initial ? String(initial.amount) : "",
     general: initial?.general ?? "",
     specific: initial?.specific ?? "",
+    context: initial?.context ?? [],
     note: initial?.note ?? "",
   });
 
@@ -68,16 +69,17 @@ export function EntryForm({
         value={v.general}
         onChange={(id) => setV((p) => ({ ...p, general: id }))}
         tags={general}
-        placeholder="General"
-        label="General tag"
+        placeholder="Category"
+        label="Category"
       />
       <TagSelect
         value={v.specific}
         onChange={(id) => setV((p) => ({ ...p, specific: id }))}
         tags={specific}
-        placeholder="Specific"
-        label="Specific tag"
+        placeholder="Merchant"
+        label="Merchant"
       />
+      <ContextSelect value={v.context} onChange={(ids) => setV((p) => ({ ...p, context: ids }))} tags={context} />
       <input
         className="note"
         placeholder="Note (optional)"
@@ -103,6 +105,7 @@ export function EntryRow({ entry, showDate }: { entry: Entry; showDate?: boolean
       <span className="amt">{money(entry.amount)}</span>
       <Chip tag={tag("general", entry.general)} fallback="No category" />
       <Chip tag={tag("specific", entry.specific)} />
+      {entry.context.map((id) => <Chip key={id} tag={tag("context", id)} />)}
       <span className="muted grow">{entry.note}</span>
       <span className="actions">
         <button className="link" onClick={() => setEditing(true)}>Edit</button>

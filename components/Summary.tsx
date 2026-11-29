@@ -5,7 +5,7 @@ import { money } from "@/lib/date";
 import { Chip } from "./Chip";
 
 function Group({ kind, title, entries, total }: {
-  kind: Kind;
+  kind: Exclude<Kind, "context">;
   title: string;
   entries: Entry[];
   total: number;
@@ -47,7 +47,7 @@ export function Summary({ entries, total, subscriptionTotal }: { entries: Entry[
         </p>
       </div>
       <Group kind="general" title="By category" entries={entries} total={total} />
-      <Group kind="specific" title="By tag" entries={entries} total={total} />
+      <Group kind="specific" title="By merchant" entries={entries} total={total} />
     </div>
   );
 }

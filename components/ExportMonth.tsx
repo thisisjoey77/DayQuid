@@ -22,7 +22,7 @@ const dateValue = (value: string) => {
 };
 
 export function ExportMonth({ month }: { month: string }) {
-  const { general, specific, entries } = useLedger();
+  const { general, specific, context, entries } = useLedger();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -55,25 +55,26 @@ export function ExportMonth({ month }: { month: string }) {
       payments.columns = [
         { header: "Date", key: "date", width: 16 },
         { header: "Amount", key: "amount", width: 16 },
-        { header: "General category", key: "general", width: 25 },
-        { header: "Specific tag", key: "specific", width: 30 },
+        { header: "Category", key: "general", width: 25 },
+        { header: "Merchant", key: "specific", width: 30 },
+        { header: "Context tags", key: "context", width: 30 },
         { header: "Note / caption", key: "note", width: 48 },
       ];
-      payments.mergeCells("A1:E1");
+      payments.mergeCells("A1:F1");
       payments.getCell("A1").value = `DAYQUID  /  ${MONTHS[Number(month.slice(5)) - 1].toUpperCase()} ${month.slice(0, 4)}`;
       payments.getCell("A1").fill = fill(colors.navy);
       payments.getCell("A1").font = { bold: true, size: 16, color: { argb: colors.white } };
       payments.getCell("A1").alignment = { vertical: "middle" };
       payments.getRow(1).height = 34;
-      payments.mergeCells("A2:E2");
-      payments.getCell("A2").value = "One expenditure per row. Add a date, amount, category, specific tag and optional note.";
+      payments.mergeCells("A2:F2");
+      payments.getCell("A2").value = "One expenditure per row. Add a date, amount, category, merchant, optional context tags and note.";
       payments.getCell("A2").fill = fill(colors.cyan);
       payments.getCell("A2").font = { color: { argb: colors.text }, italic: true };
       payments.getCell("A2").alignment = { vertical: "middle", wrapText: true };
       payments.getRow(2).height = 28;
 
       const headerRow = payments.getRow(5);
-      headerRow.values = ["Date", "Amount", "General category", "Specific tag", "Note / caption"];
+      headerRow.values = ["Date", "Amount", "Category", "Merchant", "Context tags", "Note / caption"];
       headerRow.height = 28;
       headerRow.eachCell((cell) => {
         cell.fill = fill(colors.navy);
@@ -84,6 +85,7 @@ export function ExportMonth({ month }: { month: string }) {
 
       const generalById = new Map(general.map((tag) => [tag.id, tag.name]));
       const specificById = new Map(specific.map((tag) => [tag.id, tag.name]));
+      const contextById = new Map(context.map((tag) => [tag.id, tag.name]));
       monthlyEntries.forEach((entry, index) => {
         const row = payments.getRow(firstDataRow + index);
         row.values = [
@@ -91,6 +93,7 @@ export function ExportMonth({ month }: { month: string }) {
           entry.amount,
           generalById.get(entry.general) ?? "",
           specificById.get(entry.specific) ?? "",
+          entry.context.map((id) => contextById.get(id) ?? id).join(", "),
           entry.note,
         ];
       });
@@ -106,12 +109,12 @@ export function ExportMonth({ month }: { month: string }) {
         row.getCell(1).numFmt = "yyyy-mm-dd";
         row.getCell(2).numFmt = "#,##0.00;[Red]-#,##0.00";
       }
-      payments.autoFilter = { from: "A5", to: `E${lastDataRow}` };
+      payments.autoFilter = { from: "A5", to: `F${lastDataRow}` };
 
       const lists = workbook.addWorksheet("Tag lists");
       lists.state = "veryHidden";
-      lists.getCell("A1").value = "General categories";
-      lists.getCell("B1").value = "Specific tags";
+      lists.getCell("A1").value = "Categories";
+      lists.getCell("B1").value = "Merchants";
       general.forEach((tag, index) => { lists.getCell(index + 2, 1).value = tag.name; });
       specific.forEach((tag, index) => { lists.getCell(index + 2, 2).value = tag.name; });
       if (general.length) {

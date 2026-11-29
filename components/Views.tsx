@@ -20,7 +20,8 @@ function Mini({ e, compact, appearance }: { e: Entry; compact: boolean; appearan
   const { tag } = useLedger();
   const general = tag("general", e.general);
   const specific = tag("specific", e.specific);
-  const labels = [general?.name, specific?.name].filter(Boolean);
+  const contexts = e.context.map((id) => tag("context", id));
+  const labels = [general?.name, specific?.name, ...contexts.map((item) => item?.name)].filter(Boolean);
   const label = labels.join(" + ") || "Other";
 
   if (compact) {
@@ -38,6 +39,7 @@ function Mini({ e, compact, appearance }: { e: Entry; compact: boolean; appearan
       <span className="mini-tags">
         <Chip tag={general} />
         <Chip tag={specific} />
+        {contexts.map((item, index) => <Chip key={e.context[index]} tag={item} />)}
         {!general && !specific && <Chip fallback="Other" />}
       </span>
     </div>

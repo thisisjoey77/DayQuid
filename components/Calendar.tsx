@@ -28,7 +28,7 @@ export function CalendarRoute({ view, param }: { view: CalView; param: string })
 }
 
 function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
-  const { entries, subscriptions, general } = useLedger();
+  const { entries, subscriptions } = useLedger();
   const { compact, setCompact, appearance } = useDisplayPreferences();
   const router = useRouter();
   const cur = parse(cursor);
@@ -53,8 +53,8 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
     [entries, from, to],
   );
   const subscriptionCharges = useMemo(
-    () => subscriptionChargesInRange(subscriptions, { from, to }, general),
-    [subscriptions, from, to, general],
+    () => subscriptionChargesInRange(subscriptions, { from, to }),
+    [subscriptions, from, to],
   );
   const subscriptionTotal = useMemo(
     () => subscriptionCharges.reduce((sum, charge) => sum + charge.amount, 0),

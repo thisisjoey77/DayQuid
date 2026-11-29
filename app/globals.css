@@ -164,7 +164,7 @@ a.brand { color: inherit; }
 .bar-track { height: 3px; background: var(--line); }
 .bar-fill { height: 100%; background: var(--accent); }
 
-.tags-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; }
+.tags-page { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
 .subscriptions-page { display: flex; flex-direction: column; gap: 28px; }
 .subscription-form {
   display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
@@ -230,6 +230,10 @@ a.brand { color: inherit; }
 .tsel-opt:hover { background: var(--hover); }
 .tsel-opt.on { box-shadow: inset 2px 0 0 var(--accent); background: var(--soft); }
 .tsel-opt:active { transform: none; }
+.context-select summary { cursor: pointer; list-style: none; }
+.context-select summary::-webkit-details-marker { display: none; }
+.context-option { gap: 8px; cursor: pointer; }
+.row { flex-wrap: wrap; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

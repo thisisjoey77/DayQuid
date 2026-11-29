@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { money } from "@/lib/date";
 import { useLedger, type Subscription, type SubscriptionCadence } from "@/lib/store";
 import { Chip } from "./Chip";
-import { TagSelect } from "./TagSelect";
+import { ContextSelect, TagSelect } from "./TagSelect";
 
 function cadenceLabel(cadence: SubscriptionCadence) {
   return cadence === "monthly" ? "month" : "year";
@@ -16,7 +16,7 @@ function currentPlan(subscription: Subscription, onDate: string) {
 }
 
 function SubscriptionCard({ subscription }: { subscription: Subscription }) {
-  const { specific, updateSubscription, addSubscriptionPlan, removeSubscription } = useLedger();
+  const { general, specific, context, updateSubscription, addSubscriptionPlan, removeSubscription } = useLedger();
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [endsOn, setEndsOn] = useState(subscription.endsOn);
   const [planAmount, setPlanAmount] = useState("");
@@ -41,6 +41,27 @@ function SubscriptionCard({ subscription }: { subscription: Subscription }) {
         <strong>{money(plan?.amount ?? 0)} / {cadenceLabel(plan?.cadence ?? "monthly")}</strong>
       </summary>
       <div className="subscription-body">
+        <div className="subscription-grid">
+          <TagSelect
+            value={subscription.general}
+            onChange={(id) => updateSubscription(subscription.id, { general: id })}
+            tags={general}
+            placeholder="Category"
+            label="Subscription category"
+          />
+          <TagSelect
+            value={subscription.specific}
+            onChange={(id) => updateSubscription(subscription.id, { specific: id })}
+            tags={specific}
+            placeholder="Merchant"
+            label="Subscription merchant"
+          />
+          <ContextSelect
+            value={subscription.context}
+            onChange={(ids) => updateSubscription(subscription.id, { context: ids })}
+            tags={context}
+          />
+        </div>
         <div className="subscription-grid">
           <label>
             End date
@@ -124,10 +145,12 @@ function SubscriptionCard({ subscription }: { subscription: Subscription }) {
 }
 
 export function Subscriptions() {
-  const { specific, subscriptions, addSubscription } = useLedger();
+  const { general, specific, context, subscriptions, addSubscription } = useLedger();
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [form, setForm] = useState({
     specific: "",
+    general: "",
+    context: [] as string[],
     amount: "",
     cadence: "monthly" as SubscriptionCadence,
     startsOn: today,
@@ -145,7 +168,7 @@ export function Subscriptions() {
     <div className="subscriptions-page">
       <section className="subscription-new">
         <h2>Add subscription</h2>
-        <p className="muted small">Choose a specific tag, billing cycle, amount and start date.</p>
+        <p className="muted small">Choose a category, merchant, billing cycle, amount and start date.</p>
         <form
           className="subscription-form"
           onSubmit={(event) => {
@@ -153,7 +176,9 @@ export function Subscriptions() {
             const amount = parseFloat(form.amount);
             if (!isFinite(amount) || amount <= 0 || !form.startsOn) return;
             addSubscription({
+              general: form.general,
               specific: form.specific,
+              context: form.context,
               endsOn: form.endsOn,
               plans: [{ startsOn: form.startsOn, amount, cadence: form.cadence }],
             });
@@ -161,12 +186,20 @@ export function Subscriptions() {
           }}
         >
           <TagSelect
+            value={form.general}
+            onChange={(id) => setForm((prev) => ({ ...prev, general: id }))}
+            tags={general}
+            placeholder="Category"
+            label="Subscription category"
+          />
+          <TagSelect
             value={form.specific}
             onChange={(id) => setForm((prev) => ({ ...prev, specific: id }))}
             tags={specific}
-            placeholder="Specific tag"
-            label="Subscription tag"
+            placeholder="Merchant"
+            label="Subscription merchant"
           />
+          <ContextSelect value={form.context} onChange={(ids) => setForm((prev) => ({ ...prev, context: ids }))} tags={context} />
           <input
             type="number"
             inputMode="decimal"
