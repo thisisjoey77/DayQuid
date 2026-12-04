@@ -66,8 +66,9 @@ Open `http://localhost:3000`.
 
 ### API
 
-The API entry point is [`server.py`](server.py). It reads database credentials
-and application settings from environment variables.
+The API runs separately on Lightsail. The maintainer's local `server.py` is a
+Git-ignored editing copy. To run a separate development API with that copy and
+a provisioned database, configure its environment and start Uvicorn.
 
 ```bash
 pip install fastapi uvicorn "pymysql" "pyjwt" "argon2-cffi" "pydantic[email]"
@@ -114,4 +115,7 @@ Build and deploy the frontend separately from the FastAPI service. Set
 `NEXT_PUBLIC_API_URL` to the public API origin before building, and configure
 database credentials and `JWT_SECRET` only in the API environment.
 
-See [DEPLOYMENT.md](DEPLOYMENT.md) for deployment and data-migration notes.
+See [the architecture map](docs/architecture.md) for file ownership and a
+payment traced from the UI to MariaDB, [the backend contract](docs/backend.md)
+for API routes and schema inspection, and [DEPLOYMENT.md](DEPLOYMENT.md) for
+deployment and data-migration notes.

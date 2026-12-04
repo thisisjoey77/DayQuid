@@ -1,0 +1,65 @@
+# API and MariaDB
+
+## Which backend am I editing?
+
+Production runs FastAPI under Uvicorn on Amazon Lightsail. The root `server.py` on the maintainer's machine is a working copy for manually transferring changes to that host. [The ignore rule](../.gitignore) excludes it from Git, so a fresh clone contains the frontend API callers and these notes. The handlers below describe the inspected working copy. Confirm the active module and its contents on Lightsail before transferring changes. The deployed file can have a different name.
+
+For frontend development, set `NEXT_PUBLIC_API_URL` to the intended API origin before starting Next.js or building it. The default is `http://localhost:8000`. The API's `CORS_ORIGINS` must include the frontend origin. Running `npm run dev` starts Next.js only. Pointing it at Lightsail sends real reads and writes there, including the calendar save after initial load.
+
+For a separate development API, use the Python setup in [README.md](../README.md), the matching backend source, and a MariaDB database with the required tables. `DB_PASSWORD` and `JWT_SECRET` are read at Python import time. The host, user, schema, token lifetime, and allowed origins also come from the API environment. To release a backend change, transfer the edited source to the module the host's Uvicorn service imports and restart that service. A frontend build or Git push does not perform that step. Host paths and restart commands are specific to the Lightsail installation. See [deployment notes](../DEPLOYMENT.md) for the rollout order.
+
+## HTTP contract
+
+[api.ts](../lib/api.ts) sends requests to the configured origin, handles JSON and empty 204 responses, and turns FastAPI errors into `ApiError`. [auth.tsx](../lib/auth.tsx) owns account calls and the browser's `account-site:token` key. [repository.ts](../lib/repository.ts) owns calendar calls. Each `/me` route requires a bearer token. In `server.py`, `current_user` verifies the HS256 signature and expiration, then resolves the token subject to an active user.
+
+| Method and path | Handler in the local Python copy | Behavior |
+| --- | --- | --- |
+| GET `/health` | `health` | Returns `{"ok": true}`. This checks API responsiveness only. |
+| GET `/auth/check-username?username=…` | `check_username` | Checks username format and availability. An optional token allows the caller's current name. |
+| POST `/auth/signup` | `signup` | Hashes the password with Argon2, inserts a user and a `Main` calendar in one transaction, and returns a token and public user (201). |
+| POST `/auth/signin` | `signin` | Accepts username or email in the `username` field, verifies the password, updates the last login, and returns a token and public user. |
+| GET / PATCH `/me` | `me`, `update_me` | Reads the public profile or updates supplied username, email, first name, or last name. |
+| POST `/me/password` | `change_password` | Verifies the current password and stores a new hash (204). |
+| DELETE `/me` | `delete_me` | Verifies the password and deletes the user row (204). MariaDB cascades the deletion to that user’s calendars and each calendar’s document, relational entries, and tags. |
+| GET / PUT `/me/calendar` | `get_calendar_data`, `save_calendar_data` | Both resolve or create the default calendar. GET returns the document or JSON `null` if the document row is absent. PUT upserts the full document and returns it. |
+
+## Lightsail schema
+
+The maintainer supplied `SHOW CREATE TABLE` output for all five base tables in `MAIN_DB` on MariaDB 10.11.14. All five use InnoDB with the table default `utf8mb4_unicode_ci`. The following three tables appear in the local `server.py` SQL.
+
+| Table | Confirmed schema | How the API uses it |
+| --- | --- | --- |
+| `users` | Auto-increment unsigned BIGINT primary key `id`. Unique keys `uq_users_username` and `uq_users_email`. Username is required, email is nullable, and `is_active` defaults to 1. | Signup stores an Argon2 hash and uses the inserted ID for the first calendar. Sign-in looks up an active account by username or email and updates `last_login_at`. |
+| `calendars` | Auto-increment unsigned BIGINT primary key `id`. Required `user_id` has a non-unique index and references `users.id` with `ON DELETE CASCADE`. Required `currency` defaults to `USD`. | A user can own multiple calendars. `default_calendar_id` selects the lowest ID, creating a calendar named `Main` when none exists. |
+| `calendar_documents` | `calendar_id` is both the primary key and a foreign key to `calendars.id` with `ON DELETE CASCADE`. The required `data` column is `LONGTEXT` with `utf8mb4_bin` collation and a `CHECK (json_valid(data))` constraint. | A calendar can have zero or one document. The first PUT inserts it. Subsequent PUTs match its primary key and replace the JSON. The GET looks up that same key. |
+
+All three definitions include `created_at` and `updated_at` with current-timestamp defaults and an automatic update on `updated_at`. The calendar PUT uses the primary key alone to identify the document. Its timestamp does not prevent a stale client from overwriting a newer save.
+
+### Relational entries and tags
+
+| Table | Fields and indexes | Foreign keys and delete behavior |
+| --- | --- | --- |
+| `entries` | Auto-increment unsigned BIGINT `id`, required `entry_date` (DATE) and `amount_cents` (signed BIGINT), and `note` (VARCHAR(500), default empty string). `ix_entries_calendar_date` indexes `(calendar_id, entry_date)`. Has creation and update timestamps. | Required `calendar_id` references `calendars.id` with `ON DELETE CASCADE`. Nullable `general_tag_id` and `specific_tag_id` each reference `tags.id` with `ON DELETE SET NULL`. Deleting a referenced tag preserves the entry and clears the corresponding reference. |
+| `tags` | Auto-increment unsigned BIGINT `id`, `kind` restricted to `general` or `specific`, `name` (VARCHAR(50)), `font_color`, `bg_color`, `sort_order`, and `created_at`. The unique key `uq_tags_calendar_kind_name` makes names unique within each calendar and kind. | Required `calendar_id` references `calendars.id` with `ON DELETE CASCADE`. |
+
+The inspected API issues no SQL against these two tables. For example, a $12.50 payment sent to `PUT /me/calendar` carries a numeric `amount` of `12.5` and string tag IDs inside the JSON document. The relational schema represents amounts in integer cents and tag references as numeric IDs. Removing a tag through the UI updates the JSON references in the browser before saving the document. Other consumers of the relational tables on Lightsail have not been verified. [Payment trace](architecture.md#feature-trace--add-a-payment-and-reload) · [Ledger store](../lib/store.tsx)
+
+## Calendar document format
+
+The TypeScript `Data` type and Python’s `CalendarData` describe the same five arrays. `general`, `specific`, and `context` hold tag definitions. Each record in `entries` or `subscriptions` references one category and one merchant by ID (empty string if unset) and any context IDs in an array. Subscriptions also hold an end date (empty string for open-ended) and dated plans with an amount and cadence. [Ledger types](../lib/store.tsx)
+
+MariaDB checks JSON syntax. The Python models validate the document fields and supply defaults for older data. The browser normalizes older document shapes on load. The checkout contains no database provisioning script or SQL migration history. [Browser migration](../lib/migrate.ts)
+
+## Refresh the schema map
+
+After a schema change, inspect the table list and definitions in the MariaDB monitor.
+
+```sql
+USE `MAIN_DB`;
+SHOW FULL TABLES;
+SHOW CREATE TABLE `users`\G
+SHOW CREATE TABLE `calendars`\G
+SHOW CREATE TABLE `calendar_documents`\G
+SHOW CREATE TABLE `entries`\G
+SHOW CREATE TABLE `tags`\G
+```
