@@ -1,23 +1,27 @@
 import type { Data } from "./store";
 
+function legacyArray<T>(value: T[] | undefined): T[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) throw new Error("The legacy calendar contains an invalid list. Its browser copy has been retained.");
+  return value;
+}
+
 export function migrateData(value: Data): Data {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      Object.keys(value).some((key) => !["general", "specific", "context", "entries", "subscriptions"].includes(key))) {
+    throw new Error("Unrecognized legacy calendar. Its browser copy has been retained.");
+  }
   return {
-    general: Array.isArray(value.general) ? value.general : [],
-    specific: Array.isArray(value.specific) ? value.specific : [],
-    context: Array.isArray(value.context) ? value.context : [],
-    entries: Array.isArray(value.entries)
-      ? value.entries.map((entry) => ({ ...entry, context: Array.isArray(entry.context) ? entry.context : [] }))
-      : [],
-    subscriptions: Array.isArray(value.subscriptions)
-      ? value.subscriptions.map((subscription) => ({
-          ...subscription,
-          general: subscription.general ?? "",
-          context: Array.isArray(subscription.context) ? subscription.context : [],
-          endsOn: subscription.endsOn ?? "",
-          plans: Array.isArray(subscription.plans)
-            ? [...subscription.plans].sort((a, b) => a.startsOn.localeCompare(b.startsOn))
-            : [],
-        }))
-      : [],
+    general: legacyArray(value.general),
+    specific: legacyArray(value.specific),
+    context: legacyArray(value.context),
+    entries: legacyArray(value.entries).map((entry) => ({
+      ...entry, general: entry.general ?? "", specific: entry.specific ?? "", note: entry.note ?? "",
+      context: legacyArray(entry.context),
+    })),
+    subscriptions: legacyArray(value.subscriptions).map((sub) => ({
+      ...sub, general: sub.general ?? "", specific: sub.specific ?? "", endsOn: sub.endsOn ?? "",
+      context: legacyArray(sub.context), plans: legacyArray(sub.plans),
+    })),
   };
 }

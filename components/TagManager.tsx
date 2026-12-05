@@ -32,7 +32,7 @@ function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: strin
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     const n = name.trim();
-    if (!n) return;
+    if (!n || tags.length >= 500) return;
     addTag(kind, n);
     setName("");
   };
@@ -66,6 +66,7 @@ function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: strin
         <div key={t.id} className="tl-row">
           <input
             className="grow"
+            maxLength={50}
             value={t.name}
             onChange={(e) => updateTag(kind, t.id, { name: e.target.value })}
             aria-label="Tag name"
@@ -104,11 +105,13 @@ function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: strin
       <form className="tl-add" onSubmit={add}>
         <input
           className="grow"
+          maxLength={50}
           placeholder="New tag name"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <button className="btn primary" type="submit">Add</button>
+        <button className="btn primary" type="submit" disabled={tags.length >= 500}>Add</button>
+        {tags.length >= 500 && <small className="muted">This list has reached its limit of 500.</small>}
       </form>
       {pendingTag && (
         <div
@@ -169,7 +172,7 @@ function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: strin
 export function TagManager() {
   const sections: { kind: Kind; title: string; hint: string }[] = [
     { kind: "general", title: "Categories", hint: "Broad categories shown in totals and summaries, such as Food or Transportation." },
-    { kind: "specific", title: "Merchants", hint: "Who you paid, such as a store or service." },
+    { kind: "specific", title: "Payees", hint: "Who you paid, such as a store or service." },
     { kind: "context", title: "Context tags", hint: "Optional labels such as Date, Gift, or Travel. A payment can have several." },
   ];
   return (

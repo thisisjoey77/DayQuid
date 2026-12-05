@@ -6,11 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { repository } from "./repository";
-import { migrateData } from "./migrate";
+import { CalendarConflict, calendarSession } from "./repository";
+
+import { resolvePayee, type PayeeChoice } from "./payees";
 
 export type Tag = { id: string; name: string; color: string; bg: string };
 export type Entry = {
@@ -63,15 +65,12 @@ const seed = (): Data => {
 const sortPlans = (plans: SubscriptionPlan[]) =>
   [...plans].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
 
-const normalizeData = (value: Data | null): Data => {
-  if (!value) return seed();
-  return migrateData(value);
-};
-
 type Ctx = {
   ready: boolean;
   loadError: string | null;
   saveError: string | null;
+  conflict: CalendarConflict | null;
+  draft: Data;
   retryLoad: () => void;
   retrySave: () => void;
   general: Tag[];
@@ -80,14 +79,14 @@ type Ctx = {
   entries: Entry[];
   subscriptions: Subscription[];
   tag: (kind: Kind, id: string) => Tag | undefined;
-  addEntry: (e: Omit<Entry, "id">) => void;
-  updateEntry: (id: string, e: Omit<Entry, "id">) => void;
+  addEntry: (e: Omit<Entry, "id">, payee?: PayeeChoice) => void;
+  updateEntry: (id: string, e: Omit<Entry, "id">, payee?: PayeeChoice) => void;
   removeEntry: (id: string) => void;
   addTag: (kind: Kind, name: string) => void;
   updateTag: (kind: Kind, id: string, patch: Partial<Tag>) => void;
   removeTag: (kind: Kind, id: string, replacementId?: string) => void;
-  addSubscription: (subscription: Omit<Subscription, "id" | "plans"> & { plans: Omit<SubscriptionPlan, "id">[] }) => void;
-  updateSubscription: (id: string, patch: Partial<Pick<Subscription, "general" | "specific" | "context" | "endsOn">>) => void;
+  addSubscription: (subscription: Omit<Subscription, "id" | "plans"> & { plans: Omit<SubscriptionPlan, "id">[] }, payee?: PayeeChoice) => void;
+  updateSubscription: (id: string, patch: Partial<Pick<Subscription, "general" | "specific" | "context" | "endsOn">>, payee?: PayeeChoice) => void;
   addSubscriptionPlan: (subscriptionId: string, plan: Omit<SubscriptionPlan, "id">) => void;
   removeSubscription: (id: string) => void;
 };
@@ -95,20 +94,46 @@ type Ctx = {
 const LedgerContext = createContext<Ctx | null>(null);
 
 export function LedgerProvider({ children, userId, token }: { children: ReactNode; userId: string; token: string }) {
-  const [data, setData] = useState<Data>({ general: [], specific: [], context: [], entries: [], subscriptions: [] });
+  const [data, renderData] = useState<Data>({ general: [], specific: [], context: [], entries: [], subscriptions: [] });
+  const currentData = useRef(data);
+  const setData = useCallback((change: Data | ((previous: Data) => Data)) => {
+    const next = typeof change === "function" ? change(currentData.current) : change;
+    currentData.current = next;
+    renderData(next);
+  }, []);
+  const withPayee = useCallback((choice: PayeeChoice | undefined, fallback: string,
+    update: (ledger: Data, id: string) => Data) => {
+    setData((ledger) => {
+      const result = choice ? resolvePayee(ledger.specific, choice) : { id: fallback };
+      const next = result.created ? { ...ledger, specific: [...ledger.specific, result.created] } : ledger;
+      return update(next, result.id);
+    });
+  }, [setData]);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [saveAttempt, setSaveAttempt] = useState(0);
 
+  const [conflict, setConflict] = useState<CalendarConflict | null>(null);
+  const baseline = useRef<Data | null>(null);
+  const session = useRef<ReturnType<typeof calendarSession> | null>(null);
+
   useEffect(() => {
     let active = true;
     setReady(false);
     setLoadError(null);
-    repository
-      .load(userId, token)
-      .then((d) => setData(normalizeData(d)))
+    const current = calendarSession(userId, token);
+    session.current = current;
+    current.load()
+      .then((loaded) => {
+        if (!active) return;
+        const initial = loaded ?? seed();
+        baseline.current = initial;
+        setData(initial);
+        setConflict(null);
+        setSaveError(null);
+      })
       .catch((error: unknown) => {
         if (active) setLoadError(error instanceof Error ? error.message : "Could not load calendar data");
       })
@@ -118,26 +143,40 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
     return () => {
       active = false;
     };
-  }, [userId, token, loadAttempt]);
+  }, [userId, token, loadAttempt, setData]);
 
   useEffect(() => {
-    if (!ready || loadError) return;
+    const current = session.current;
+    if (!current || !ready || loadError || conflict || data === baseline.current) return;
     let active = true;
     const timeout = setTimeout(() => {
-      repository
-        .save(userId, token, data)
+      current.save(data)
         .then(() => {
-          if (active) setSaveError(null);
+          if (active) { baseline.current = data; setSaveError(null); }
         })
         .catch((error: unknown) => {
-          if (active) setSaveError(error instanceof Error ? error.message : "Could not save calendar data");
+          if (active) {
+            setSaveError(error instanceof Error ? error.message : "Could not save calendar data");
+            if (error instanceof CalendarConflict) setConflict(error);
+          }
         });
     }, 350);
     return () => {
       active = false;
       clearTimeout(timeout);
     };
-  }, [data, ready, userId, token, loadError, saveAttempt]);
+  }, [data, ready, userId, token, loadError, saveAttempt, conflict]);
+
+  useEffect(() => {
+    function protectDraft(event: BeforeUnloadEvent) {
+      if (ready && data !== baseline.current) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    }
+    window.addEventListener("beforeunload", protectDraft);
+    return () => window.removeEventListener("beforeunload", protectDraft);
+  }, [data, ready]);
 
   const tag = useCallback(
     (kind: Kind, id: string) => data[kind].find((t) => t.id === id),
@@ -147,6 +186,8 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
   const value = useMemo<Ctx>(
     () => ({
       ready,
+      draft: data,
+      conflict,
       loadError,
       saveError,
       retryLoad: () => setLoadAttempt((n) => n + 1),
@@ -157,12 +198,12 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
       entries: data.entries,
       subscriptions: data.subscriptions,
       tag,
-      addEntry: (e) =>
-        setData((d) => ({ ...d, entries: [...d.entries, { ...e, id: uid() }] })),
-      updateEntry: (id, e) =>
-        setData((d) => ({
+      addEntry: (e, payee) =>
+        withPayee(payee, e.specific, (d, specific) => ({ ...d, entries: [...d.entries, { ...e, specific, id: uid() }] })),
+      updateEntry: (id, e, payee) =>
+        withPayee(payee, e.specific, (d, specific) => ({
           ...d,
-          entries: d.entries.map((x) => (x.id === id ? { ...e, id } : x)),
+          entries: d.entries.map((x) => (x.id === id ? { ...x, ...e, specific, id } : x)),
         })),
       removeEntry: (id) =>
         setData((d) => ({ ...d, entries: d.entries.filter((x) => x.id !== id) })),
@@ -195,23 +236,24 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
               : subscription[kind] === id ? { ...subscription, [kind]: replacementId } : subscription,
           ),
         })),
-      addSubscription: (subscription) =>
-        setData((d) => ({
+      addSubscription: (subscription, payee) =>
+        withPayee(payee, subscription.specific, (d, specific) => ({
           ...d,
           subscriptions: [
             ...d.subscriptions,
             {
               id: uid(),
               ...subscription,
+              specific,
               plans: sortPlans(subscription.plans.map((plan) => ({ ...plan, id: uid() }))),
             },
           ],
         })),
-      updateSubscription: (id, patch) =>
-        setData((d) => ({
+      updateSubscription: (id, patch, payee) =>
+        withPayee(payee, patch.specific ?? "", (d, specific) => ({
           ...d,
           subscriptions: d.subscriptions.map((subscription) =>
-            subscription.id === id ? { ...subscription, ...patch } : subscription,
+            subscription.id === id ? { ...subscription, ...patch, ...(payee ? { specific } : {}) } : subscription,
           ),
         })),
       addSubscriptionPlan: (subscriptionId, plan) =>
@@ -235,7 +277,7 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
           subscriptions: d.subscriptions.filter((subscription) => subscription.id !== id),
         })),
     }),
-    [data, ready, loadError, saveError, tag],
+    [data, ready, loadError, saveError, conflict, tag, withPayee, setData],
   );
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;

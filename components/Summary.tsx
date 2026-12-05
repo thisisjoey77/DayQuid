@@ -22,7 +22,7 @@ function Group({ kind, title, entries, total }: {
       {rows.map(([id, sum]) => (
         <div key={id} className="srow">
           <div className="srow-top">
-            <Chip tag={tag(kind, id)} fallback="Untagged" />
+            <Chip tag={tag(kind, id)} fallback={kind === "general" ? "Uncategorized" : kind === "specific" ? "No payee" : "Untagged"} />
             <span>{money(sum)}</span>
           </div>
           <div className="bar-track">
@@ -52,7 +52,7 @@ export function Summary({ entries, subscriptions, total, subscriptionTotal }: { 
         label="Spending breakdown"
         items={[
           { id: "general", label: "Category", content: <Group kind="general" title="By category" entries={spending} total={combinedTotal} /> },
-          { id: "specific", label: "Merchant", content: <Group kind="specific" title="By merchant" entries={spending} total={combinedTotal} /> },
+          { id: "specific", label: "Payee", content: <Group kind="specific" title="By payee" entries={spending} total={combinedTotal} /> },
           { id: "context", label: "Context", content: <Group kind="context" title="By context" entries={spending} total={combinedTotal} /> },
         ]}
       />

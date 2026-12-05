@@ -38,3 +38,17 @@ test("retains existing context on a subsequent load", () => {
   assert.equal(JSON.stringify(migrated.subscriptions[0].context), '["trip"]');
   assert.equal(migrated.subscriptions[0].general, "travel");
 });
+
+test("an older definitions-only calendar remains usable and normalization is idempotent", () => {
+  const original = { general: [{ id: "cat", name: "Date", color: "#123456", bg: "#ffeedd" }] };
+  const first = context.exports.migrateData(original);
+  assert.equal(first.entries.length, 0);
+  assert.equal(first.general[0].id, "cat");
+  assert.equal(JSON.stringify(context.exports.migrateData(first)), JSON.stringify(first));
+});
+
+test("unrecognized legacy shapes fail before they can be imported as an empty calendar", () => {
+  for (const raw of [null, [], { accounts: [] }, { entries: "unreadable" }, { entries: [{ context: "broken" }] }]) {
+    assert.throws(() => context.exports.migrateData(raw), /retained/);
+  }
+});

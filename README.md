@@ -16,7 +16,7 @@
 ## Overview
 
 DayQuid turns routine expense tracking into a clean calendar. Add an amount,
-category, merchant, context tags, and a note, then move between daily, weekly,
+category, payee, context tags, and a note, then move between daily, weekly,
 and monthly views as patterns become easier to see.
 
 The app also keeps subscription plan history, reports recurring charges on
@@ -25,7 +25,7 @@ calendar totals, and exports a polished Excel workbook for a selected month.
 ## Features
 
 - **Calendar-led tracking** — review spending by day, week, or month
-- **Three-part organization** — categories, merchants, and optional context tags
+- **Three-part organization** — categories, inline payees, and optional context tags
 - **Subscription manager** — track recurring plans, billing cycles, start dates,
   end dates, and plan changes
 - **Useful summaries** — see period totals and break spending down by category

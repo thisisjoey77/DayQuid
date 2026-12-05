@@ -4,7 +4,7 @@
 
 Production runs FastAPI under Uvicorn on Amazon Lightsail. The root `server.py` on the maintainer's machine is a working copy for manually transferring changes to that host. [The ignore rule](../.gitignore) excludes it from Git, so a fresh clone contains the frontend API callers and these notes. The handlers below describe the inspected working copy. Confirm the active module and its contents on Lightsail before transferring changes. The deployed file can have a different name.
 
-For frontend development, set `NEXT_PUBLIC_API_URL` to the intended API origin before starting Next.js or building it. The default is `http://localhost:8000`. The API's `CORS_ORIGINS` must include the frontend origin. Running `npm run dev` starts Next.js only. Pointing it at Lightsail sends real reads and writes there, including the calendar save after initial load.
+For frontend development, set `NEXT_PUBLIC_API_URL` to the intended API origin before starting Next.js or building it. The default is `http://localhost:8000`. The API's `CORS_ORIGINS` must include the frontend origin. Running `npm run dev` starts Next.js only. Pointing it at Lightsail sends real reads and writes there, including saves after edits or browser-only imports.
 
 For a separate development API, use the Python setup in [README.md](../README.md), the matching backend source, and a MariaDB database with the required tables. `DB_PASSWORD` and `JWT_SECRET` are read at Python import time. The host, user, schema, token lifetime, and allowed origins also come from the API environment. To release a backend change, transfer the edited source to the module the host's Uvicorn service imports and restart that service. A frontend build or Git push does not perform that step. Host paths and restart commands are specific to the Lightsail installation. See [deployment notes](../DEPLOYMENT.md) for the rollout order.
 
@@ -21,7 +21,8 @@ For a separate development API, use the Python setup in [README.md](../README.md
 | GET / PATCH `/me` | `me`, `update_me` | Reads the public profile or updates supplied username, email, first name, or last name. |
 | POST `/me/password` | `change_password` | Verifies the current password and stores a new hash (204). |
 | DELETE `/me` | `delete_me` | Verifies the password and deletes the user row (204). MariaDB cascades the deletion to that user’s calendars and each calendar’s document, relational entries, and tags. |
-| GET / PUT `/me/calendar` | `get_calendar_data`, `save_calendar_data` | Both resolve or create the default calendar. GET returns the document or JSON `null` if the document row is absent. PUT upserts the full document and returns it. |
+| GET / PUT `/me/calendar/v2` | `get_calendar_snapshot`, `save_calendar_snapshot` | GET returns `{ version: 2, revision, data }`. An absent row returns revision 0 and null data. PUT accepts all five arrays plus the expected revision in the same envelope. It returns the accepted document and incremented revision. A competing insert or stale update returns 409. |
+| GET / PUT `/me/calendar` | `get_calendar_data`, `outdated_calendar_writer` | The old GET remains available. Authenticated old PUTs return 428 before writing. |
 
 ## Lightsail schema
 
@@ -31,9 +32,9 @@ The maintainer supplied `SHOW CREATE TABLE` output for all five base tables in `
 | --- | --- | --- |
 | `users` | Auto-increment unsigned BIGINT primary key `id`. Unique keys `uq_users_username` and `uq_users_email`. Username is required, email is nullable, and `is_active` defaults to 1. | Signup stores an Argon2 hash and uses the inserted ID for the first calendar. Sign-in looks up an active account by username or email and updates `last_login_at`. |
 | `calendars` | Auto-increment unsigned BIGINT primary key `id`. Required `user_id` has a non-unique index and references `users.id` with `ON DELETE CASCADE`. Required `currency` defaults to `USD`. | A user can own multiple calendars. `default_calendar_id` selects the lowest ID, creating a calendar named `Main` when none exists. |
-| `calendar_documents` | `calendar_id` is both the primary key and a foreign key to `calendars.id` with `ON DELETE CASCADE`. The required `data` column is `LONGTEXT` with `utf8mb4_bin` collation and a `CHECK (json_valid(data))` constraint. | A calendar can have zero or one document. The first PUT inserts it. Subsequent PUTs match its primary key and replace the JSON. The GET looks up that same key. |
+| `calendar_documents` | `calendar_id` is both the primary key and a foreign key to `calendars.id` with `ON DELETE CASCADE`. The required `data` column is `LONGTEXT` with `utf8mb4_bin` collation and a `CHECK (json_valid(data))` constraint. | A calendar can have zero or one document. The first PUT inserts it. Versioned updates match its primary key and revision. The release adds a BIGINT UNSIGNED revision column with default 1. The GET looks up that same key. |
 
-All three definitions include `created_at` and `updated_at` with current-timestamp defaults and an automatic update on `updated_at`. The calendar PUT uses the primary key alone to identify the document. Its timestamp does not prevent a stale client from overwriting a newer save.
+All three definitions include `created_at` and `updated_at` with current-timestamp defaults and an automatic update on `updated_at`. The calendar PUT uses [the revision migration](../migrations/001-calendar-revision.sql) to enforce optimistic concurrency. The original Lightsail schema predates this column.
 
 ### Relational entries and tags
 
@@ -48,7 +49,7 @@ The inspected API issues no SQL against these two tables. For example, a $12.50 
 
 The TypeScript `Data` type and Python’s `CalendarData` describe the same five arrays. `general`, `specific`, and `context` hold tag definitions. Each record in `entries` or `subscriptions` references one category and one merchant by ID (empty string if unset) and any context IDs in an array. Subscriptions also hold an end date (empty string for open-ended) and dated plans with an amount and cadence. [Ledger types](../lib/store.tsx)
 
-MariaDB checks JSON syntax. The Python models validate the document fields and supply defaults for older data. The browser normalizes older document shapes on load. The checkout contains no database provisioning script or SQL migration history. [Browser migration](../lib/migrate.ts)
+MariaDB checks JSON syntax. The Python models validate the document fields and supply defaults for older data. The browser normalizes older document shapes on load. Apply the revision migration separately when releasing the versioned API. [Browser migration](../lib/migrate.ts)
 
 ## Refresh the schema map
 

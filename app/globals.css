@@ -372,3 +372,9 @@ label input { color: var(--text); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
   .remove-tag { transition: none; }
 }
+
+.payee-field > input { width: 100%; }
+.payee-field .tsel-menu { max-height: 16rem; overflow-y: auto; min-width: 100%; width: max-content; max-width: min(24rem, 85vw); }
+.payee-field .tsel-menu:empty { display: none; }
+.payee-field small { margin-left: .5rem; color: var(--muted); }
+.payee-suggestions { flex-basis: 100%; display: flex; align-items: center; gap: .75rem; }

@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLedger, type Entry } from "@/lib/store";
 import { money } from "@/lib/date";
+import { blankPayee } from "@/lib/payees";
+import { PayeeField } from "./PayeeField";
 import { Chip } from "./Chip";
 import { ContextSelect, TagSelect } from "./TagSelect";
 
@@ -17,7 +19,10 @@ export function EntryForm({
   initial?: Entry;
   onDone?: () => void;
 }) {
-  const { general, specific, context, addEntry, updateEntry } = useLedger();
+  const { general, specific, entries, context, addEntry, updateEntry } = useLedger();
+  const [payee, setPayee] = useState({ id: initial?.specific ?? "", text: "" });
+  const [error, setError] = useState("");
+  const [choseCategory, setChoseCategory] = useState(!!initial);
   const amountRef = useRef<HTMLInputElement>(null);
   const [v, setV] = useState({
     date: initial?.date ?? defaultDate ?? "",
@@ -39,14 +44,28 @@ export function EntryForm({
     const amount = parseFloat(v.amount);
     if (!v.date || !isFinite(amount) || amount <= 0) return;
     const values: Values = { ...v, amount };
-    if (initial) updateEntry(initial.id, values);
-    else addEntry(values);
+    try {
+      if (initial) updateEntry(initial.id, values, payee);
+      else addEntry(values, payee);
+    } catch (cause) {
+      setError((cause as Error).message);
+      return;
+    }
+    setError("");
     if (initial) onDone?.();
     else {
-      setV((p) => ({ ...p, amount: "", note: "" }));
+      setV((p) => ({ ...p, amount: "", note: "", general: "", specific: "", context: [] }));
+      setPayee(blankPayee);
+      setChoseCategory(false);
       amountRef.current?.focus();
     }
   };
+
+  const matchingPayees = payee.id ? [] : specific.filter((tag) => tag.name.trim().toLowerCase() === payee.text.trim().toLowerCase());
+  const payeeId = payee.id || (matchingPayees.length === 1 ? matchingPayees[0].id : "");
+  const recentCategories = new Set(entries.filter((entry) => payeeId && entry.specific === payeeId)
+    .sort((a, b) => b.date.localeCompare(a.date)).map((entry) => entry.general));
+  const suggestions = [...recentCategories].map((id) => general.find((tag) => tag.id === id)).filter((tag) => !!tag).slice(0, 3);
 
   return (
     <form className={"form" + (initial ? " editing" : "")} onSubmit={submit}>
@@ -67,18 +86,12 @@ export function EntryForm({
       />
       <TagSelect
         value={v.general}
-        onChange={(id) => setV((p) => ({ ...p, general: id }))}
+        onChange={(id) => { setV((p) => ({ ...p, general: id })); setChoseCategory(true); }}
         tags={general}
         placeholder="Category"
         label="Category"
       />
-      <TagSelect
-        value={v.specific}
-        onChange={(id) => setV((p) => ({ ...p, specific: id }))}
-        tags={specific}
-        placeholder="Merchant"
-        label="Merchant"
-      />
+      <PayeeField value={payee} onChange={(next) => { setPayee(next); setError(""); }} />
       <ContextSelect value={v.context} onChange={(ids) => setV((p) => ({ ...p, context: ids }))} tags={context} />
       <input
         className="note"
@@ -91,6 +104,11 @@ export function EntryForm({
       {initial && (
         <button className="btn" type="button" onClick={onDone}>Cancel</button>
       )}
+      {!choseCategory && !v.general && suggestions.length > 0 && <div className="payee-suggestions">
+        <small>Previously used categories</small> {suggestions.map((tag) => <button type="button" key={tag.id} className="link"
+          onClick={() => { setV((prev) => ({ ...prev, general: tag.id })); setChoseCategory(true); }}>{tag.name}</button>)}
+      </div>}
+      {error && <p role="alert" className="err">{error}</p>}
     </form>
   );
 }
@@ -103,7 +121,7 @@ export function EntryRow({ entry, showDate }: { entry: Entry; showDate?: boolean
     <div className="row">
       {showDate && <span className="muted date">{entry.date}</span>}
       <span className="amt">{money(entry.amount)}</span>
-      <Chip tag={tag("general", entry.general)} fallback="No category" />
+      <Chip tag={tag("general", entry.general)} fallback="Uncategorized" />
       <Chip tag={tag("specific", entry.specific)} />
       {entry.context.map((id) => <Chip key={id} tag={tag("context", id)} />)}
       <span className="muted grow">{entry.note}</span>

@@ -22,7 +22,7 @@ function Mini({ e, compact, appearance }: { e: Entry; compact: boolean; appearan
   const specific = tag("specific", e.specific);
   const contexts = e.context.map((id) => tag("context", id));
   const labels = [general?.name, specific?.name, ...contexts.map((item) => item?.name)].filter(Boolean);
-  const label = labels.join(" + ") || "Other";
+  const label = labels.join(" + ") || "Uncategorized";
 
   if (compact) {
     return (
@@ -40,7 +40,7 @@ function Mini({ e, compact, appearance }: { e: Entry; compact: boolean; appearan
         <Chip tag={general} />
         <Chip tag={specific} />
         {contexts.map((item, index) => <Chip key={e.context[index]} tag={item} />)}
-        {!general && !specific && <Chip fallback="Other" />}
+        {!general && !specific && <Chip fallback="Uncategorized" />}
       </span>
     </div>
   );

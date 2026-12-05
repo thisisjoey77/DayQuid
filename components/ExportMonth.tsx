@@ -56,7 +56,7 @@ export function ExportMonth({ month }: { month: string }) {
         { header: "Date", key: "date", width: 16 },
         { header: "Amount", key: "amount", width: 16 },
         { header: "Category", key: "general", width: 25 },
-        { header: "Merchant", key: "specific", width: 30 },
+        { header: "Payee", key: "specific", width: 30 },
         { header: "Context tags", key: "context", width: 30 },
         { header: "Note / caption", key: "note", width: 48 },
       ];
@@ -67,14 +67,14 @@ export function ExportMonth({ month }: { month: string }) {
       payments.getCell("A1").alignment = { vertical: "middle" };
       payments.getRow(1).height = 34;
       payments.mergeCells("A2:F2");
-      payments.getCell("A2").value = "One expenditure per row. Add a date, amount, category, merchant, optional context tags and note.";
+      payments.getCell("A2").value = "One expenditure per row. Add a date, amount, category, payee, optional context tags and note.";
       payments.getCell("A2").fill = fill(colors.cyan);
       payments.getCell("A2").font = { color: { argb: colors.text }, italic: true };
       payments.getCell("A2").alignment = { vertical: "middle", wrapText: true };
       payments.getRow(2).height = 28;
 
       const headerRow = payments.getRow(5);
-      headerRow.values = ["Date", "Amount", "Category", "Merchant", "Context tags", "Note / caption"];
+      headerRow.values = ["Date", "Amount", "Category", "Payee", "Context tags", "Note / caption"];
       headerRow.height = 28;
       headerRow.eachCell((cell) => {
         cell.fill = fill(colors.navy);
@@ -114,7 +114,7 @@ export function ExportMonth({ month }: { month: string }) {
       const lists = workbook.addWorksheet("Tag lists");
       lists.state = "veryHidden";
       lists.getCell("A1").value = "Categories";
-      lists.getCell("B1").value = "Merchants";
+      lists.getCell("B1").value = "Payees";
       general.forEach((tag, index) => { lists.getCell(index + 2, 1).value = tag.name; });
       specific.forEach((tag, index) => { lists.getCell(index + 2, 2).value = tag.name; });
       if (general.length) {
@@ -131,7 +131,7 @@ export function ExportMonth({ month }: { month: string }) {
         for (let row = firstDataRow; row <= lastDataRow; row += 1) {
           payments.getCell(row, 4).dataValidation = {
             type: "list", allowBlank: true, formulae: ["=SpecificTags"],
-            showErrorMessage: true, errorTitle: "Choose a tag", error: "Select a specific tag from the list.",
+            showErrorMessage: true, errorTitle: "Choose a tag", error: "Select a payee from the list.",
           };
         }
       }
