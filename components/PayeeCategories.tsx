@@ -110,10 +110,9 @@ export function PayeeCategories() {
 
   function payeeButton(payee: Tag, onBoard: boolean, source?: string) {
     const draggable = onBoard && !busy;
-    const arriving = onBoard && arrival?.id === payee.id && arrival.target === source;
     return (
       <button type="button" key={payee.id} title={payee.name} aria-pressed={selected.includes(payee.id)}
-        draggable={draggable} data-arriving={arriving || undefined}
+        draggable={draggable}
         data-dragging={(onBoard && dragging?.id === payee.id) || undefined}
         onDragStart={draggable ? (event) => {
           event.dataTransfer.effectAllowed = "move";
@@ -157,11 +156,16 @@ export function PayeeCategories() {
           {shown.slice(0, CARD_PREVIEW_SIZE).map((payee) =>
             readOnly ? <Chip key={payee.id} tag={payee} /> : payeeButton(payee, true, target))}
         </div>
-        {payees.length > CARD_PREVIEW_SIZE && <button type="button" className="btn payee-category-more"
+        {payees.length > CARD_PREVIEW_SIZE && <button type="button" className="link payee-category-more"
           aria-label={`Show all ${payees.length} payees in ${name}`} aria-haspopup="dialog" onClick={() => {
             flushSync(() => setExpanded({ name, payees, readOnly }));
             groupDialog.current?.showModal();
-          }}>Show more <span className="muted">({payees.length - CARD_PREVIEW_SIZE})</span></button>}
+          }}>
+          Show more ({payees.length - CARD_PREVIEW_SIZE})
+          <svg width="9" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
+            <path d="m1 1 4 4 4-4" stroke="currentColor" strokeWidth="1.4" />
+          </svg>
+        </button>}
       </article>
     );
   }
