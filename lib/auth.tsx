@@ -1,93 +1,131 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createUserWithEmailAndPassword, EmailAuthProvider, onIdTokenChanged, reauthenticateWithCredential,
+  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut as firebaseSignOut,
+  updatePassword, verifyBeforeUpdateEmail, type User as FirebaseUser,
+} from "firebase/auth";
 import { api, type User } from "./api";
+import { clientAuth } from "./firebase";
 
-const TOKEN_KEY = "account-site:token";
+type Profile = Pick<User, "username" | "first_name" | "last_name">;
+type Session =
+  | { state: "loading" | "signedOut" }
+  | { state: "unverified"; identity: FirebaseUser }
+  | { state: "error"; message: string }
+  | { state: "ready"; identity: FirebaseUser; profile: User };
 
-type Profile = { username?: string; email?: string | null; first_name?: string | null; last_name?: string | null };
+function useSession() {
+  const [session, setSession] = useState<Session>({ state: "loading" });
+  const [delivery, setDelivery] = useState({ uid: "", message: "", nextSend: 0 });
+  const generation = useRef(0);
 
-type Ctx = {
-  ready: boolean;
-  user: User | null;
-  token: string | null;
-  signIn: (username: string, password: string) => Promise<void>;
-  signUp: (b: { username: string; password: string; email?: string; first_name?: string; last_name?: string }) => Promise<void>;
-  signOut: () => void;
-  updateProfile: (p: Profile) => Promise<void>;
-  changePassword: (current: string, next: string) => Promise<void>;
-  deleteAccount: (password: string) => Promise<void>;
-  checkUsername: (username: string) => Promise<{ available: boolean }>;
-};
-
-const AuthContext = createContext<Ctx | null>(null);
-
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const load = useCallback(async (identity: FirebaseUser | null) => {
+    const request = ++generation.current;
+    if (!identity) return setSession({ state: "signedOut" });
+    if (!identity.emailVerified) return setSession({ state: "unverified", identity });
+    setSession({ state: "loading" });
+    try {
+      const profile = await api<User>("/me", { uid: identity.uid });
+      if (generation.current === request && clientAuth().currentUser === identity)
+        setSession({ state: "ready", identity, profile });
+    } catch (error) {
+      if (generation.current === request && clientAuth().currentUser === identity)
+        setSession({ state: "error", message: (error as Error).message });
+    }
+  }, []);
 
   useEffect(() => {
-    const t = localStorage.getItem(TOKEN_KEY);
-    if (!t) {
-      setReady(true);
-      return;
+    localStorage.removeItem("account-site:token");
+    let observed: { identity: FirebaseUser | null; email: string | null; verified: boolean } | undefined;
+    const unsubscribe = onIdTokenChanged(clientAuth(), (identity) => {
+      const email = identity?.email ?? null;
+      const verified = identity?.emailVerified ?? false;
+      // A routine token rotation must preserve the mounted ledger and its draft.
+      if (observed?.identity === identity && observed.email === email && observed.verified === verified) return;
+      observed = { identity, email, verified };
+      void load(identity);
+    });
+    return () => { generation.current++; unsubscribe(); };
+  }, [load]);
+
+  async function sendVerification(identity: FirebaseUser) {
+    setDelivery({ uid: identity.uid, message: "Sending verification email…", nextSend: Date.now() + 60000 });
+    try {
+      await sendEmailVerification(identity);
+      setDelivery({ uid: identity.uid, message: "Verification email sent.", nextSend: Date.now() + 60000 });
+    } catch (error) {
+      setDelivery({ uid: identity.uid, message: (error as Error).message, nextSend: Date.now() + 60000 });
     }
-    api<User>("/me", { token: t })
-      .then((u) => {
-        setToken(t);
-        setUser(u);
-      })
-      .catch((e) => {
-        // Keep the token when the server is merely unreachable.
-        if (e.status === 401) localStorage.removeItem(TOKEN_KEY);
-      })
-      .finally(() => setReady(true));
+  }
+
+  function account() {
+    if (session.state !== "ready" || clientAuth().currentUser !== session.identity)
+      throw new Error("Sign in again.");
+    return session.identity;
+  }
+
+  async function reauthenticate(password: string) {
+    const identity = account();
+    await reauthenticateWithCredential(identity, EmailAuthProvider.credential(identity.email!, password));
+    return identity;
+  }
+
+  const checkUsername = useCallback((username: string) => {
+    const uid = clientAuth().currentUser?.uid;
+    if (!uid) throw new Error("Sign in again.");
+    return api<{ available: boolean }>(`/auth/check-username?username=${encodeURIComponent(username)}`, { uid });
   }, []);
 
-  const start = useCallback((r: { token: string; user: User }) => {
-    localStorage.setItem(TOKEN_KEY, r.token);
-    setToken(r.token);
-    setUser(r.user);
-  }, []);
+  return {
+    session, delivery, user: session.state === "ready" ? session.profile : null,
+    signIn: (email: string, password: string) => signInWithEmailAndPassword(clientAuth(), email, password),
+    signUp: async (email: string, password: string) => {
+      const { user } = await createUserWithEmailAndPassword(clientAuth(), email, password);
+      await sendVerification(user);
+    },
+    resetPassword: (email: string) => sendPasswordResetEmail(clientAuth(), email),
+    signOut: () => firebaseSignOut(clientAuth()),
+    retry: () => load(clientAuth().currentUser),
+    resend: sendVerification,
+    checkVerification: async (identity: FirebaseUser) => {
+      await identity.reload();
+      await identity.getIdToken(true);
+      if (clientAuth().currentUser !== identity) return;
+      if (!identity.emailVerified) throw new Error("Your email is still awaiting verification.");
+      await load(identity);
+    },
+    checkUsername,
+    updateProfile: async (profile: Profile) => {
+      const identity = account();
+      const updated = await api<User>("/me", { method: "PATCH", body: profile, uid: identity.uid });
+      if (clientAuth().currentUser === identity) setSession({ state: "ready", identity, profile: updated });
+    },
+    changeEmail: async (email: string, password: string) => {
+      await verifyBeforeUpdateEmail(await reauthenticate(password), email);
+    },
+    changePassword: async (password: string, next: string) => {
+      await updatePassword(await reauthenticate(password), next);
+    },
+    deleteAccount: async (password: string) => {
+      const identity = await reauthenticate(password);
+      await identity.getIdToken(true);
+      await api("/me", { method: "DELETE", uid: identity.uid });
+      if (clientAuth().currentUser === identity) await firebaseSignOut(clientAuth());
+    },
+  };
+}
 
-  const signOut = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
-    setToken(null);
-    setUser(null);
-  }, []);
+const AuthContext = createContext<ReturnType<typeof useSession> | null>(null);
 
-  const value = useMemo<Ctx>(
-    () => ({
-      ready,
-      user,
-      token,
-      signIn: async (username, password) =>
-        start(await api("/auth/signin", { body: { username, password } })),
-      signUp: async (b) => start(await api("/auth/signup", { body: b })),
-      signOut,
-      updateProfile: async (p) =>
-        setUser(await api<User>("/me", { method: "PATCH", body: p, token })),
-      changePassword: (current_password, new_password) =>
-        api("/me/password", { body: { current_password, new_password }, token }),
-      deleteAccount: async (password) => {
-        await api("/me", { method: "DELETE", body: { password }, token });
-        signOut();
-      },
-      checkUsername: (username) =>
-        api<{ available: boolean }>(
-          `/auth/check-username?username=${encodeURIComponent(username)}`,
-          { token },
-        ),
-    }),
-    [ready, user, token, start, signOut],
-  );
-
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const value = useSession();
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export const useAuth = () => {
-  const c = useContext(AuthContext);
-  if (!c) throw new Error("useAuth outside provider");
-  return c;
-};
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth outside provider");
+  return context;
+}

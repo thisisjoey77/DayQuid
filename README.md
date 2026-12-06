@@ -43,14 +43,14 @@ calendar totals, and exports a polished Excel workbook for a selected month.
 | Frontend | Next.js 15, React 19, TypeScript |
 | API | FastAPI, Pydantic |
 | Database | MariaDB / MySQL |
-| Authentication | JWT and Argon2 |
+| Authentication | Firebase Authentication (verified Email/Password) |
 | Export | ExcelJS |
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js and npm
+- Node.js 24.12+ and npm
 - Python 3.10+
 - MariaDB or MySQL
 - A FastAPI-compatible Python environment
@@ -71,8 +71,8 @@ Git-ignored editing copy. To run a separate development API with that copy and
 a provisioned database, configure its environment and start Uvicorn.
 
 ```bash
-pip install fastapi uvicorn "pymysql" "pyjwt" "argon2-cffi" "pydantic[email]"
-DB_PASSWORD=your-db-password JWT_SECRET=your-long-random-secret \
+pip install -r requirements.txt
+DB_PASSWORD=your-db-password \
   uvicorn server:app --reload --port 8000
 ```
 
@@ -84,6 +84,17 @@ DB_PASSWORD=your-db-password JWT_SECRET=your-long-random-secret \
 | --- | --- | --- |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | DayQuid API base URL |
 
+Enable Email/Password sign-in for the Firebase web app and supply its public configuration in `.env.local` or the frontend build environment.
+
+```text
+NEXT_PUBLIC_FIREBASE_API_KEY
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
+NEXT_PUBLIC_FIREBASE_PROJECT_ID
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
+NEXT_PUBLIC_FIREBASE_APP_ID
+```
+
 ### API
 
 | Variable | Default | Purpose |
@@ -92,8 +103,7 @@ DB_PASSWORD=your-db-password JWT_SECRET=your-long-random-secret \
 | `DB_USER` | `accountapp` | Database user |
 | `DB_PASSWORD` | — | Database password, required |
 | `DB_NAME` | `MAIN_DB` | Database name |
-| `JWT_SECRET` | — | JWT signing secret, required |
-| `JWT_DAYS` | `7` | Authentication token lifetime |
+| `GOOGLE_APPLICATION_CREDENTIALS` | `./firebase-service-account.json` locally | Firebase Admin key path. The Lightsail service uses `/home/ubuntu/firebase-service-account.json`. |
 | `CORS_ORIGINS` | `http://localhost:3000` | Comma-separated allowed frontend origins |
 
 The API expects the account, calendar, and calendar-document tables used by
@@ -113,7 +123,8 @@ changes together.
 
 Build and deploy the frontend separately from the FastAPI service. Set
 `NEXT_PUBLIC_API_URL` to the public API origin before building, and configure
-database credentials and `JWT_SECRET` only in the API environment.
+database credentials and the Firebase Admin key path in the API environment.
+Follow the [Firebase migration and Lightsail runbook](docs/firebase-deployment.md) for the authentication cutover.
 
 See [the architecture map](docs/architecture.md) for file ownership and a
 payment traced from the UI to MariaDB, [the backend contract](docs/backend.md)

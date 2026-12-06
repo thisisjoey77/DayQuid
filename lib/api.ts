@@ -1,3 +1,5 @@
+import { clientAuth } from "./firebase";
+
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 export type User = {
@@ -17,21 +19,29 @@ export class ApiError extends Error {
 
 export async function api<T = void>(
   path: string,
-  opts: { method?: string; body?: unknown; token?: string | null } = {},
+  opts: { uid: string; method?: string; body?: unknown },
 ): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(BASE + path, {
-      method: opts.method ?? (opts.body ? "POST" : "GET"),
-      headers: {
-        ...(opts.body ? { "Content-Type": "application/json" } : {}),
-        ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}),
-      },
-      body: opts.body ? JSON.stringify(opts.body) : undefined,
-    });
-  } catch {
-    throw new ApiError("Cannot reach the server", 0);
+  const auth = clientAuth();
+  const user = auth.currentUser;
+  if (!user || user.uid !== opts.uid) throw new ApiError("Sign in again", 401);
+  const body = opts.body === undefined ? undefined : JSON.stringify(opts.body);
+  async function send(token: string) {
+    if (auth.currentUser !== user) throw new ApiError("Account changed", 401);
+    try {
+      return await fetch(BASE + path, {
+        method: opts.method ?? (body ? "POST" : "GET"),
+        headers: {
+          ...(body ? { "Content-Type": "application/json" } : {}),
+          Authorization: `Bearer ${token}`,
+        },
+        body,
+      });
+    } catch {
+      throw new ApiError("Cannot reach the server", 0);
+    }
   }
+  let res = await send(await user.getIdToken());
+  if (res.status === 401) res = await send(await user.getIdToken(true));
   if (res.status === 204) return undefined as T;
   const data = await res.json().catch(() => null);
   if (!res.ok) {

@@ -1,5 +1,7 @@
 # Release Organize and saved calendar views
 
+For the Email/Password cutover, follow the [Firebase deployment runbook](docs/firebase-deployment.md).
+
 This release uses calendar API v3. Transfer the updated local [server.py](server.py) to the Lightsail module Uvicorn actually imports. The backend file is Git-ignored. Both v2 routes return 428 after the API switch, so coordinate the frontend deployment and have users refresh. Give anyone with pending edits time to save before switching.
 
 **Upgrading from v2:** the existing revision column is sufficient. Verify it with the schema check in step 1, take and validate a fresh backup as in step 2, then go directly to step 4. The v3 API reads existing documents on demand. It stores optional parent, pin, archive and accent settings in the existing JSON column when users edit. Named views are browser preferences scoped to the signed-in account. If the revision column is missing, also complete step 3.
@@ -71,7 +73,7 @@ Verify that the staged Python models can read **every restored ledger** before c
 set -o pipefail
 sudo mariadb --batch --raw --skip-column-names "$restore_db" \
   -e 'SELECT calendar_id, JSON_COMPACT(data) FROM calendar_documents' |
-  DB_PASSWORD=unused JWT_SECRET=unused "$api_python" -c '
+  DB_PASSWORD=unused "$api_python" -c '
 import runpy, sys
 from pydantic import ValidationError
 model = runpy.run_path(sys.argv[1])["CalendarData"]
@@ -118,7 +120,7 @@ read -r -p 'API origin for health check: ' api_origin
 curl --fail --silent --show-error "$api_origin/health"
 ```
 
-Run the repeatable API check from the project folder against your **staging** API. It creates a temporary account, races two first saves and two updates, checks full read-back, and deletes that account. It uses the Python standard library.
+Run the repeatable API check from the project folder against your **staging** API. Supply a verified Firebase ID token for a disposable staging account with an empty ledger at the hidden prompt. The script races two first saves and two updates and checks full read-back. Delete the test account in Settings afterward. It uses the Python standard library.
 
 ```sh
 python3 tests/verify_calendar_api.py https://YOUR-STAGING-API

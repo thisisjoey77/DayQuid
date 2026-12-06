@@ -94,7 +94,7 @@ type Ctx = {
 
 const LedgerContext = createContext<Ctx | null>(null);
 
-export function LedgerProvider({ children, userId, token }: { children: ReactNode; userId: string; token: string }) {
+export function LedgerProvider({ children, userId, firebaseUid }: { children: ReactNode; userId: string; firebaseUid: string }) {
   const [data, renderData] = useState<Data>({ general: [], specific: [], context: [], entries: [], subscriptions: [] });
   const currentData = useRef(data);
   const setData = useCallback((change: Data | ((previous: Data) => Data)) => {
@@ -124,7 +124,7 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
     let active = true;
     setReady(false);
     setLoadError(null);
-    const current = calendarSession(userId, token);
+    const current = calendarSession(userId, firebaseUid);
     session.current = current;
     current.load()
       .then((loaded) => {
@@ -144,7 +144,7 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
     return () => {
       active = false;
     };
-  }, [userId, token, loadAttempt, setData]);
+  }, [userId, firebaseUid, loadAttempt, setData]);
 
   useEffect(() => {
     const current = session.current;
@@ -166,7 +166,7 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
       active = false;
       clearTimeout(timeout);
     };
-  }, [data, ready, userId, token, loadError, saveAttempt, conflict]);
+  }, [data, ready, userId, firebaseUid, loadError, saveAttempt, conflict]);
 
   useEffect(() => {
     function protectDraft(event: BeforeUnloadEvent) {

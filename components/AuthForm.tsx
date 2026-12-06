@@ -1,106 +1,102 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import type { User as FirebaseUser } from "firebase/auth";
 import { useAuth } from "@/lib/auth";
-import { UsernameField, blocksSubmit, useUsernameCheck } from "./UsernameField";
 
 export function AuthForm() {
-  const { signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const [f, setF] = useState({ username: "", password: "", email: "", first_name: "", last_name: "" });
+  const { signIn, signUp, resetPassword } = useAuth();
+  const [mode, setMode] = useState<"in" | "up" | "reset">("in");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const uState = useUsernameCheck(mode === "up" ? f.username : "");
+  const title = { in: "Sign in", up: "Create account", reset: "Reset password" }[mode];
 
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setF((p) => ({ ...p, [k]: e.target.value }));
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  function switchMode(next: typeof mode) {
+    setMode(next);
+    setMessage("");
+    setPassword("");
     setError("");
-    setBusy(true);
-    try {
-      if (mode === "in") await signIn(f.username, f.password);
-      else
-        await signUp({
-          username: f.username,
-          password: f.password,
-          email: f.email || undefined,
-          first_name: f.first_name || undefined,
-          last_name: f.last_name || undefined,
-        });
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  }
 
   return (
-    <div className="auth-wrap">
-      <form className="auth fade" onSubmit={submit}>
+    <main className="auth-wrap">
+      <form className="auth fade" onSubmit={async (event) => {
+        event.preventDefault();
+        setError("");
+        setMessage("");
+        setBusy(true);
+        try {
+          if (mode === "in") await signIn(email.trim(), password);
+          if (mode === "up") await signUp(email.trim(), password);
+          if (mode === "reset") {
+            await resetPassword(email.trim());
+            setMessage("If this email has an account, check your inbox for a reset link.");
+          }
+        } catch (err) {
+          setError((err as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      }}>
         <div className="brand">DayQuid</div>
-        <h1>{mode === "in" ? "Sign in" : "Create account"}</h1>
-
-        {mode === "in" ? (
-          <label>
-            Username or email
-            <input value={f.username} onChange={set("username")} autoComplete="username" autoFocus required />
-          </label>
-        ) : (
-          <UsernameField
-            label="Username"
-            value={f.username}
-            onChange={(v) => setF((p) => ({ ...p, username: v }))}
-            state={uState}
-            autoFocus
-          />
-        )}
-        {mode === "up" && (
-          <>
-            <div className="row2">
-              <label>
-                First name <span className="muted">(optional)</span>
-                <input value={f.first_name} onChange={set("first_name")} autoComplete="given-name" />
-              </label>
-              <label>
-                Last name <span className="muted">(optional)</span>
-                <input value={f.last_name} onChange={set("last_name")} autoComplete="family-name" />
-              </label>
-            </div>
-            <label>
-              Email <span className="muted">(optional)</span>
-              <input type="email" value={f.email} onChange={set("email")} autoComplete="email" />
-            </label>
-          </>
-        )}
-        <label>
-          Password
-          <input
-            type="password"
-            value={f.password}
-            onChange={set("password")}
-            autoComplete={mode === "in" ? "current-password" : "new-password"}
-            minLength={mode === "up" ? 8 : undefined}
-            required
-          />
-        </label>
-
-        {error && <p className="err">{error}</p>}
-        <button className="btn primary wide" type="submit" disabled={busy || (mode === "up" && blocksSubmit(uState))}>
-          {mode === "in" ? "Sign in" : "Sign up"}
-        </button>
-        <button
-          type="button"
-          className="link"
-          onClick={() => {
-            setMode(mode === "in" ? "up" : "in");
-            setError("");
-          }}
-        >
-          {mode === "in" ? "No account? Sign up" : "Have an account? Sign in"}
+        <h1>{title}</h1>
+        {mode === "up" && <p className="muted small">Already used DayQuid? Register with the email on your existing account to keep your calendar.</p>}
+        <label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)}
+          autoComplete="email" autoFocus required /></label>
+        {mode !== "reset" && <label>Password<input type="password" value={password}
+          onChange={e => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"}
+          minLength={mode === "up" ? 8 : undefined} required /></label>}
+        {error && <p className="err" role="alert">{error}</p>}
+        {message && <p role="status">{message}</p>}
+        <button className="btn primary wide" disabled={busy}>{mode === "reset" ? "Send password reset email" : title}</button>
+        {mode === "in" && <button type="button" className="link" disabled={busy} onClick={() => switchMode("reset")}>Forgot password?</button>}
+        <button type="button" className="link" disabled={busy} onClick={() => switchMode(mode === "in" ? "up" : "in")}>
+          {mode === "in" ? "Create an account" : "Back to sign in"}
         </button>
       </form>
-    </div>
+    </main>
   );
+}
+
+export function VerifyEmail({ identity }: { identity: FirebaseUser }) {
+  const { delivery, resend, checkVerification, signOut } = useAuth();
+  const [now, setNow] = useState(Date.now);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const sent = delivery.uid === identity.uid ? delivery : null;
+  const seconds = Math.max(0, Math.ceil(((sent?.nextSend ?? 0) - now) / 1000));
+  useEffect(() => {
+    if (!sent?.nextSend || sent.nextSend <= Date.now()) return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= sent.nextSend) clearInterval(timer);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [sent?.nextSend]);
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError("");
+    try { await action(); }
+    catch (err) { setError((err as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  return <main className="auth-wrap">
+    <section className="auth fade">
+      <div className="brand">DayQuid</div>
+      <h1>Verify your email</h1>
+      <p>Open the verification link in the email for <strong>{identity.email}</strong>.</p>
+      {sent?.message && <p role="status">{sent.message}</p>}
+      {error && <p className="err" role="alert">{error}</p>}
+      <button className="btn primary" disabled={busy} onClick={() => run(() => checkVerification(identity))}>I've verified my email</button>
+      <button className="btn" disabled={busy || seconds > 0} onClick={() => run(() => resend(identity))}>
+        Resend verification email{seconds > 0 && ` (${seconds}s)`}
+      </button>
+      <button className="link" disabled={busy} onClick={() => run(signOut)}>Sign out</button>
+    </section>
+  </main>;
 }

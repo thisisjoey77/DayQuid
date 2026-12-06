@@ -6,21 +6,18 @@ Production runs FastAPI under Uvicorn on Amazon Lightsail. The root `server.py` 
 
 For frontend development, set `NEXT_PUBLIC_API_URL` to the intended API origin before starting Next.js or building it. The default is `http://localhost:8000`. The API's `CORS_ORIGINS` must include the frontend origin. Running `npm run dev` starts Next.js only. Pointing it at Lightsail sends real reads and writes there, including saves after edits or browser-only imports.
 
-For a separate development API, use the Python setup in [README.md](../README.md), the matching backend source, and a MariaDB database with the required tables. `DB_PASSWORD` and `JWT_SECRET` are read at Python import time. The host, user, schema, token lifetime, and allowed origins also come from the API environment. To release a backend change, transfer the edited source to the module the host's Uvicorn service imports and restart that service. A frontend build or Git push does not perform that step. Host paths and restart commands are specific to the Lightsail installation. See [deployment notes](../DEPLOYMENT.md) for the rollout order.
+For a separate development API, use the Python setup in [README.md](../README.md), the matching backend source, and a MariaDB database with the required tables. `DB_PASSWORD` is required. The API environment also configures the host, database user, schema, CORS origins and Firebase Admin credentials. To release a backend change, transfer the edited source to the module the host's Uvicorn service imports and restart that service. A frontend build or Git push does not perform that step. Host paths and restart commands are specific to the Lightsail installation. See [deployment notes](../DEPLOYMENT.md) for the rollout order.
 
 ## HTTP contract
 
-[api.ts](../lib/api.ts) sends requests to the configured origin, handles JSON and empty 204 responses, and turns FastAPI errors into `ApiError`. [auth.tsx](../lib/auth.tsx) owns account calls and the browser's `account-site:token` key. [repository.ts](../lib/repository.ts) owns calendar calls. Each `/me` route requires a bearer token. In `server.py`, `current_user` verifies the HS256 signature and expiration, then resolves the token subject to an active user.
+[api.ts](../lib/api.ts) sends requests to the configured origin, handles JSON and empty 204 responses, and turns FastAPI errors into `ApiError`. [auth.tsx](../lib/auth.tsx) observes the Firebase session and loads a local profile after email verification. The Firebase SDK manages browser authentication persistence. [repository.ts](../lib/repository.ts) owns calendar calls. Each `/me` route requires a bearer token. The HTTP helper gets the current ID token for the expected Firebase UID and retries a 401 once with a forced refresh. In `server.py`, Firebase Admin verifies the token and checks for revocation. A missing or false email verification claim returns 403 before database access. The API maps the UID to an active local user.
 
 | Method and path | Handler in the local Python copy | Behavior |
 | --- | --- | --- |
 | GET `/health` | `health` | Returns `{"ok": true}`. This checks API responsiveness only. |
-| GET `/auth/check-username?username=…` | `check_username` | Checks username format and availability. An optional token allows the caller's current name. |
-| POST `/auth/signup` | `signup` | Hashes the password with Argon2, inserts a user and a `Main` calendar in one transaction, and returns a token and public user (201). |
-| POST `/auth/signin` | `signin` | Accepts username or email in the `username` field, verifies the password, updates the last login, and returns a token and public user. |
-| GET / PATCH `/me` | `me`, `update_me` | Reads the public profile or updates supplied username, email, first name, or last name. |
-| POST `/me/password` | `change_password` | Verifies the current password and stores a new hash (204). |
-| DELETE `/me` | `delete_me` | Verifies the password and deletes the user row (204). MariaDB cascades the deletion to that user’s calendars and each calendar’s document, relational entries, and tags. |
+| GET `/auth/check-username?username=…` | `check_username` | Checks profile name availability for a verified user. |
+| GET / PATCH `/me` | `me`, `update_me` | Reads the profile or updates username and names. Firebase handles password reset, password change and verified email changes. |
+| DELETE `/me` | `delete_me` | Requires Firebase authentication within the last five minutes. Deletes the Firebase identity and MariaDB user. Foreign keys cascade to the user's calendars and data. |
 | GET / PUT `/me/calendar/v3` | `get_calendar_snapshot`, `save_calendar_snapshot` | GET returns `{ version: 3, revision, data }`. An absent row returns revision 0 and null data. PUT accepts all five arrays plus the expected revision in the same envelope. It returns the accepted document and incremented revision. A competing insert or stale update returns 409. |
 | GET / PUT `/me/calendar` | `get_calendar_data`, `outdated_calendar_writer` | The old GET remains available. Authenticated old PUTs return 428 before writing. |
 
@@ -30,7 +27,7 @@ The maintainer supplied `SHOW CREATE TABLE` output for all five base tables in `
 
 | Table | Confirmed schema | How the API uses it |
 | --- | --- | --- |
-| `users` | Auto-increment unsigned BIGINT primary key `id`. Unique keys `uq_users_username` and `uq_users_email`. Username is required, email is nullable, and `is_active` defaults to 1. | Signup stores an Argon2 hash and uses the inserted ID for the first calendar. Sign-in looks up an active account by username or email and updates `last_login_at`. |
+| `users` | Auto-increment unsigned BIGINT primary key `id`. Unique keys `uq_users_username` and `uq_users_email`. Username is required, email is nullable, and `is_active` defaults to 1. | Migration 002 adds a unique, case-sensitive Firebase UID. First verified access links an unclaimed matching email or inserts a user, then resolves the default calendar in the same transaction. Legacy hashes stay on their rows. New rows use an unusable password marker for compatibility with the required column. |
 | `calendars` | Auto-increment unsigned BIGINT primary key `id`. Required `user_id` has a non-unique index and references `users.id` with `ON DELETE CASCADE`. Required `currency` defaults to `USD`. | A user can own multiple calendars. `default_calendar_id` selects the lowest ID, creating a calendar named `Main` when none exists. |
 | `calendar_documents` | `calendar_id` is both the primary key and a foreign key to `calendars.id` with `ON DELETE CASCADE`. The required `data` column is `LONGTEXT` with `utf8mb4_bin` collation and a `CHECK (json_valid(data))` constraint. | A calendar can have zero or one document. The first PUT inserts it. Versioned updates match its primary key and revision. The release adds a BIGINT UNSIGNED revision column with default 1. The GET looks up that same key. |
 

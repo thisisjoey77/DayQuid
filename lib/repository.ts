@@ -39,12 +39,12 @@ function checkSnapshot(snapshot: Snapshot): Snapshot {
 
 // One session per mounted account. Queued edits use the revision of the last
 // acknowledged write from this session, never a revision from a different tab.
-export function calendarSession(userId: string, token: string) {
+export function calendarSession(userId: string, uid: string) {
   const legacyKey = `account-site:v1:${userId}`;
   let revision: number | undefined;
   let pending: Data | null = null;
   let queue = Promise.resolve();
-  const read = async () => checkSnapshot(await api<Snapshot>(endpoint, { token }));
+  const read = async () => checkSnapshot(await api<Snapshot>(endpoint, { uid }));
 
   async function reconcile() {
     const latest = await read();
@@ -67,7 +67,7 @@ export function calendarSession(userId: string, token: string) {
     pending = data;
     try {
       const saved = checkSnapshot(await api<Snapshot>(endpoint, {
-        method: "PUT", token, body: { version: 3, revision, data },
+        method: "PUT", uid, body: { version: 3, revision, data },
       }));
       if (saved.revision !== revision + 1 || !sameDocument(saved.data, data)) {
         throw new Error("The API did not confirm the complete calendar.");

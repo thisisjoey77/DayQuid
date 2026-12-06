@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { LedgerProvider, useLedger } from "@/lib/store";
-import { AuthForm } from "./AuthForm";
+import { AuthForm, VerifyEmail } from "./AuthForm";
 import { CalendarViewProvider } from "./CalendarViews";
 import { Header } from "./Header";
 import { DisplayPreferences } from "@/lib/displayPreferences";
@@ -17,11 +17,17 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 function Gate({ children }: { children: ReactNode }) {
-  const { user, token, ready } = useAuth();
-  if (!ready) return null;
-  if (!user) return <AuthForm />;
+  const { session, retry, signOut } = useAuth();
+  if (session.state === "loading") return <main className="auth-wrap" role="status">Loading account…</main>;
+  if (session.state === "unverified") return <VerifyEmail key={session.identity.uid} identity={session.identity} />;
+  if (session.state === "error") return <main className="auth-wrap"><section className="auth">
+    <p className="err" role="alert">{session.message}</p>
+    <button className="btn" onClick={retry}>Retry</button>
+    <button className="link" onClick={signOut}>Sign out</button>
+  </section></main>;
+  if (session.state !== "ready") return <AuthForm />;
   return (
-    <LedgerProvider key={token} userId={String(user.id)} token={token!}>
+    <LedgerProvider key={session.identity.uid} userId={String(session.profile.id)} firebaseUid={session.identity.uid}>
       <Content>{children}</Content>
     </LedgerProvider>
   );

@@ -100,14 +100,16 @@ export function AppearanceSettings() {
 }
 
 export function PersonalSettings() {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, changeEmail } = useAuth();
   const [profile, setProfile] = useState({
     username: user?.username ?? "",
     first_name: user?.first_name ?? "",
     last_name: user?.last_name ?? "",
-    email: user?.email ?? "",
   });
   const action = useAction();
+  const emailAction = useAction();
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [password, setPassword] = useState("");
   const username = useUsernameCheck(profile.username, user?.username);
 
   return (
@@ -119,7 +121,6 @@ export function PersonalSettings() {
           username: profile.username,
           first_name: profile.first_name || null,
           last_name: profile.last_name || null,
-          email: profile.email || null,
         }), "Profile saved");
       }}>
         <label>First name<input autoComplete="given-name" value={profile.first_name}
@@ -128,11 +129,25 @@ export function PersonalSettings() {
           onChange={(event) => setProfile({ ...profile, last_name: event.target.value })} /></label>
         <UsernameField label="Username" value={profile.username} state={username}
           onChange={(value) => setProfile({ ...profile, username: value })} />
-        <label>Email<input type="email" autoComplete="email" value={profile.email}
-          onChange={(event) => setProfile({ ...profile, email: event.target.value })} /></label>
         <div className="settings-actions">
           <button className="btn primary" type="submit" disabled={blocksSubmit(username)}>Save profile</button>
           <Msg m={action.msg} />
+        </div>
+      </form>
+      <form className="settings-panel settings-form" onSubmit={(event) => {
+        event.preventDefault();
+        emailAction.run(async () => {
+          await changeEmail(email.trim(), password);
+          setPassword("");
+        }, "Check your new inbox to verify the address, then sign in again.");
+      }}>
+        <label>Sign-in email<input type="email" autoComplete="email" value={email} required
+          onChange={(event) => setEmail(event.target.value)} /></label>
+        <label>Current password<input type="password" autoComplete="current-password" value={password} required
+          onChange={(event) => setPassword(event.target.value)} /></label>
+        <div className="settings-actions">
+          <button className="btn" disabled={email.trim() === user?.email}>Change email</button>
+          <Msg m={emailAction.msg} />
         </div>
       </form>
     </section>

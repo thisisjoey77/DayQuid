@@ -6,3 +6,15 @@ next-env.d.ts
 # backend
 server.py
 .DS_Store
+
+# Local configuration and private keys
+.env
+.env.*
+firebase-service-account.json
+*-firebase-adminsdk-*.json
+*.pem
+*.key
+
+# Local Python API tooling
+__pycache__/
+.venv/
