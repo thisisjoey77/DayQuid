@@ -1,3 +1,4 @@
+import { suggestImportPayee } from "./importPayees";
 import { resolvePayee, type PayeeChoice } from "./payees";
 import type { Data, Entry } from "./store";
 
@@ -11,7 +12,10 @@ export type ReviewPayment = Purchase & {
   possibleDuplicates: Entry[];
   repeated: boolean;
   payee: PayeeChoice;
+  merchantGroup: string;
+  payeeEdited?: boolean;
   category: string;
+  categoryEdited?: boolean;
   context: string[];
 };
 
@@ -135,47 +139,65 @@ export function parseChaseCsv(source: string) {
 const merchantKey = (value: string) => value.trim().toLowerCase();
 const paymentKey = (date: string, cents: number) => `${date}:${cents}`;
 
-export function reviewPurchases(purchases: Purchase[], ledger: Data): ReviewPayment[] {
+export function importCategorySuggestions(ledger: Data) {
+  const activeCategories = new Set(ledger.general.filter((tag) => !tag.archived).map((tag) => tag.id));
+  const categories = new Map<string, string>();
+  for (const { specific, general } of ledger.entries) {
+    if (!specific || !activeCategories.has(general)) continue;
+    const previous = categories.get(specific);
+    categories.set(specific, previous === undefined || previous === general ? general : "");
+  }
+  return categories;
+}
+
+export function reviewPurchases(purchases: Purchase[], ledger: Data) {
   const seen = new Set<string>();
   const existing = new Map<string, Entry[]>();
-  const categories = new Map<string, Set<string>>();
-  const activeCategories = new Set(ledger.general.filter((tag) => !tag.archived).map((tag) => tag.id));
+  const categories = importCategorySuggestions(ledger);
   for (const entry of ledger.entries) {
     const key = paymentKey(entry.date, Math.round(entry.amount * 100));
     const matches = existing.get(key);
     if (matches) matches.push(entry);
     else existing.set(key, [entry]);
-    if (activeCategories.has(entry.general)) {
-      const used = categories.get(entry.specific) ?? new Set<string>();
-      used.add(entry.general);
-      categories.set(entry.specific, used);
-    }
   }
 
-  return purchases.map((purchase) => {
+  return purchases.map((purchase): ReviewPayment => {
     const { date, cents, merchant } = purchase;
     const key = paymentKey(date, cents);
-    const description = merchantKey(merchant);
-    const rowKey = `${key}:${description}`;
+    const rowKey = `${key}:${merchantKey(merchant)}`;
     const possibleDuplicates = existing.get(key) ?? [];
     const repeated = seen.has(rowKey);
     seen.add(rowKey);
+    const { group, payee } = suggestImportPayee(merchant, ledger.specific);
 
-    const matches = ledger.specific.filter((tag) => merchantKey(tag.name) === description);
-    const match = matches.length === 1 && !matches[0].archived ? matches[0] : undefined;
-    const used = match ? categories.get(match.id) : undefined;
-    const category = used?.size === 1 ? [...used][0] : "";
-    const canCreatePayee = !matches.length && [...merchant].length <= 50 && ledger.specific.length < 500;
     return {
       ...purchase,
       selected: !possibleDuplicates.length && !repeated,
       possibleDuplicates,
       repeated,
-      payee: { id: match?.id ?? "", text: canCreatePayee ? merchant : "" },
-      category,
+      payee,
+      merchantGroup: group,
+      category: categories.get(payee.id) ?? "",
       context: [],
     };
   });
+}
+
+export function editImportPayee(
+  row: ReviewPayment, payee: PayeeChoice, categories: ReadonlyMap<string, string>, individual: boolean,
+): ReviewPayment {
+  return {
+    ...row,
+    payee,
+    payeeEdited: individual,
+    category: row.categoryEdited ? row.category : (categories.get(payee.id) ?? ""),
+  };
+}
+
+export function canApplyImportPayee(source: ReviewPayment, target: ReviewPayment) {
+  return source.payeeEdited && !target.payeeEdited && source.line !== target.line &&
+    source.merchantGroup === target.merchantGroup &&
+    (source.payee.id !== target.payee.id || source.payee.text !== target.payee.text);
 }
 
 export function prepareImport(ledger: Data, selected: ReviewPayment[]) {

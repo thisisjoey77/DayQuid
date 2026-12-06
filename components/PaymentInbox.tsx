@@ -3,7 +3,10 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { money } from "@/lib/date";
-import { MAX_CSV_BYTES, parseChaseCsv, prepareImport, reviewPurchases, undoImport, type ReviewPayment } from "@/lib/paymentImport";
+import {
+  canApplyImportPayee, editImportPayee, importCategorySuggestions, MAX_CSV_BYTES,
+  parseChaseCsv, prepareImport, reviewPurchases, undoImport, type ReviewPayment,
+} from "@/lib/paymentImport";
 import { useLedger, type Data, type Entry } from "@/lib/store";
 import { LabelPicker } from "./LabelPicker";
 import { PayeeField } from "./PayeeField";
@@ -21,6 +24,7 @@ export function PaymentInbox() {
   const contexts = useMemo(() => context.filter((tag) => !tag.archived), [context]);
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const categories = useMemo(() => importCategorySuggestions(draft), [draft]);
   const [review, setReview] = useState<{ before: Data; rows: ReviewPayment[]; skipped: number; invalid: number[] } | null>(null);
   const [imported, setImported] = useState<Entry[]>([]);
   const [status, setStatus] = useState("");
@@ -109,39 +113,52 @@ export function PaymentInbox() {
           <section className="inbox-batch" aria-label="Assign labels to selected payments">
             <strong>Label selected payments</strong>
             <TagSelect value="" tags={general} label="Category for selected payments" placeholder="Set category"
-              onChange={(category) => updateRows((row) => row.selected ? { ...row, category } : row)} />
+              onChange={(category) => updateRows((row) => row.selected ? { ...row, category, categoryEdited: true } : row)} />
             <LabelPicker label="Tags for selected payments" placeholder="Add tags" tags={contexts} value={[]}
               onChange={(ids) => updateRows((row) => row.selected ? { ...row, context: [...new Set([...row.context, ...ids])] } : row)} closeOnPick />
           </section>
           <ul className="inbox-payments">
-            {review.rows.map((row) => <li key={row.line}>
-              <label className="inbox-payment-heading">
-                <input type="checkbox" checked={row.selected}
-                  onChange={(event) => {
-                    const checked = event.target.checked;
-                    updateRows((payment) => payment.line === row.line ? { ...payment, selected: checked } : payment);
-                  }} />
-                <span><strong>{row.merchant}</strong><small className="muted">{row.date} · CSV line {row.line}</small></span>
-                <strong>{money(row.cents / 100)}</strong>
-              </label>
-              {row.possibleDuplicates.length > 0 && <p className="inbox-match">
-                Possible duplicate. Same date and amount as {row.possibleDuplicates.length === 1
-                  ? (tag("specific", row.possibleDuplicates[0].specific)?.name || row.possibleDuplicates[0].note || "a calendar payment")
-                  : `${row.possibleDuplicates.length} calendar payments`}.
-              </p>}
-              {row.repeated && <p className="inbox-match">Another row in this file has the same date, amount, and description.</p>}
-              <div className="inbox-labels">
-                <TagSelect value={row.category} tags={general} label={`Category for CSV line ${row.line}`} placeholder="Category"
-                  onChange={(category) => updateRows((payment) => payment.line === row.line ? { ...payment, category } : payment)} />
-                <LabelPicker label={`Tags for CSV line ${row.line}`} placeholder="Tags" tags={contexts} value={row.context}
-                  onChange={(ids) => updateRows((payment) => payment.line === row.line ? { ...payment, context: ids } : payment)} closeOnPick />
-                <details>
-                  <summary>Payee</summary>
-                  <PayeeField value={row.payee}
-                    onChange={(payee) => updateRows((payment) => payment.line === row.line ? { ...payment, payee } : payment)} />
-                </details>
-              </div>
-            </li>)}
+            {review.rows.map((row) => {
+              const payeeName = tag("specific", row.payee.id)?.name || row.payee.text.trim();
+              const similarCount = row.payeeEdited ? review.rows.filter((payment) => canApplyImportPayee(row, payment)).length : 0;
+              return <li key={row.line}>
+                <label className="inbox-payment-heading">
+                  <input type="checkbox" checked={row.selected}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      updateRows((payment) => payment.line === row.line ? { ...payment, selected: checked } : payment);
+                    }} />
+                  <span><strong>{payeeName || row.merchant}</strong><small className="muted">{row.date} · CSV line {row.line}</small></span>
+                  <strong>{money(row.cents / 100)}</strong>
+                </label>
+                {row.possibleDuplicates.length > 0 && <p className="inbox-match">
+                  Possible duplicate. Same date and amount as {row.possibleDuplicates.length === 1
+                    ? (tag("specific", row.possibleDuplicates[0].specific)?.name || row.possibleDuplicates[0].note || "a calendar payment")
+                    : `${row.possibleDuplicates.length} calendar payments`}.
+                </p>}
+                {row.repeated && <p className="inbox-match">Another row in this file has the same date, amount, and description.</p>}
+                <div className="inbox-labels">
+                  <TagSelect value={row.category} tags={general} label={`Category for CSV line ${row.line}`} placeholder="Category"
+                    onChange={(category) => updateRows((payment) => payment.line === row.line ? { ...payment, category, categoryEdited: true } : payment)} />
+                  <LabelPicker label={`Tags for CSV line ${row.line}`} placeholder="Tags" tags={contexts} value={row.context}
+                    onChange={(ids) => updateRows((payment) => payment.line === row.line ? { ...payment, context: ids } : payment)} closeOnPick />
+                  <details>
+                    <summary>{payeeName ? "Edit payee" : "Set payee"}</summary>
+                    {payeeName && payeeName !== row.merchant &&
+                      <p className="inbox-bank-description muted small">Bank description <span>{row.merchant}</span></p>}
+                    {similarCount > 0 && <button type="button" className="btn inbox-apply-payee" onClick={() => {
+                      updateRows((payment) => canApplyImportPayee(row, payment)
+                        ? editImportPayee(payment, row.payee, categories, false) : payment);
+                    }}>
+                      Apply to {similarCount} similar {similarCount === 1 ? "payment" : "payments"}
+                    </button>}
+                    <PayeeField value={row.payee}
+                      onChange={(payee) => updateRows((payment) => payment.line === row.line
+                        ? editImportPayee(payment, payee, categories, true) : payment)} />
+                  </details>
+                </div>
+              </li>;
+            })}
           </ul>
           <footer className="inbox-actions">
             <span aria-live="polite">{selected.length} selected · {money(selectedTotal)}</span>

@@ -15,9 +15,17 @@ function load(name, requireModule) {
 }
 
 const payees = load("payees");
-const { parseChaseCsv, reviewPurchases, prepareImport, undoImport } = load("paymentImport", (name) => {
+const importPayees = load("importPayees", (name) => {
   assert.equal(name, "./payees");
   return payees;
+});
+const {
+  canApplyImportPayee, editImportPayee, importCategorySuggestions,
+  parseChaseCsv, reviewPurchases, prepareImport, undoImport,
+} = load("paymentImport", (name) => {
+  const modules = { "./payees": payees, "./importPayees": importPayees };
+  assert.ok(modules[name], name);
+  return modules[name];
 });
 
 const header = "Transaction Date,Post Date,Description,Category,Type,Amount,Memo";
@@ -91,8 +99,74 @@ test("existing and repeated payments are unchecked, repeat payee history suggest
   assert.equal(reviewPurchases(purchases, mixed)[1].category, "");
 });
 
+test("suggests recognizable payees and reuses an existing spelling and consistent category", () => {
+  const descriptions = [
+    "BEST BUY 10000001 ANYTOWN",
+    "TARGET T-1234",
+    "MICRO ELECTRONIC 4321",
+    "LIME*2 RIDES TEST LI.ME",
+    "MARTA TAP TERMINAL",
+    "SQ *KURA REVOLVING SUSH",
+  ];
+  const account = { ...ledger, specific: [tag("micro", "MicroCenter")], entries: [payment("m", 9, "micro")] };
+  const { purchases } = parseChaseCsv(statement(...descriptions.map((description) => sale(description, "-6"))));
+  const rows = reviewPurchases(purchases, account);
+  assert.equal(rows.map((row) => row.payee.text || row.payee.id).join("|"),
+    "Best Buy|Target|micro|Lime|MARTA|Kura Revolving Sushi");
+  assert.equal(rows[2].category, "food");
+  assert.equal(account.specific.length, 1);
+  const approved = prepareImport(account, [rows[2]]);
+  assert.equal(approved.entries[0].specific, "micro");
+  assert.equal(approved.entries[0].note, descriptions[2]);
+  assert.equal(approved.draft.specific.length, 1);
+});
+
+test("similar-looking, ambiguous, and archived payees stay unassigned", () => {
+  const { purchases } = parseChaseCsv(statement(...[
+    "TARGET OPTICAL",
+    "LIME FRESH MEXICAN",
+    "MARTA'S BAKERY",
+    "TARGET T-1234",
+    "MICRO ELECTRONIC 4321",
+    "COFFEE",
+  ].map((description) => sale(description))));
+  const account = { ...ledger, specific: [
+    ...ledger.specific,
+    tag("a", "Micro Center"),
+    tag("b", "MicroCenter"),
+    { ...tag("retired", "Target"), archived: true },
+  ] };
+  const reviewed = reviewPurchases(purchases, account);
+  assert.equal(reviewed.map((row) => row.payee.id || row.payee.text).join("|"), "|||||coffee");
+});
+
+test("batch payee corrections preserve individual payees, explicit categories, context, and selection", () => {
+  const { purchases } = parseChaseCsv(statement(...[
+    "LIME*1 RIDE",
+    "LIME*2 RIDES",
+    "LIME*3 RIDES",
+    "TARGET T-1234",
+  ].map((description, index) => sale(description, String(-8 - index)))));
+  const account = { ...ledger, specific: [...ledger.specific, tag("rides", "Local Rides")] };
+  const [source, target, customized, unrelated] = reviewPurchases(purchases, account);
+  const categories = importCategorySuggestions(account);
+  const corrected = editImportPayee(source, { id: "coffee", text: "" }, categories, true);
+  assert.equal(corrected.category, "food");
+  assert.equal(canApplyImportPayee(corrected, target), true);
+  assert.equal(canApplyImportPayee(corrected, unrelated), false);
+  assert.equal(canApplyImportPayee(corrected, editImportPayee(customized, { id: "rides", text: "" }, categories, true)), false);
+
+  const applied = editImportPayee({ ...target, category: "", categoryEdited: true, context: ["trip"], selected: false },
+    corrected.payee, categories, false);
+  assert.equal(applied.payee.id, "coffee");
+  assert.equal(applied.category, "");
+  assert.equal(applied.context[0], "trip");
+  assert.equal(applied.selected, false);
+  assert.equal(canApplyImportPayee(corrected, applied), false);
+});
+
 test("import reuses merchant IDs and undo preserves unrelated or edited entries", () => {
-  const { purchases } = parseChaseCsv(statement(sale("Bakery", "-7"), sale("Bakery", "-8")));
+  const { purchases } = parseChaseCsv(statement(sale("BEST BUY 10000001", "-7"), sale("BESTBUY.COM", "-8")));
   const rows = reviewPurchases(purchases, ledger).map((row) => ({ ...row, category: "food", context: ["trip"] }));
   const batch = prepareImport(ledger, rows);
   assert.equal(ledger.entries.length, 1);

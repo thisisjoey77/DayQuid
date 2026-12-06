@@ -676,6 +676,9 @@ label input { color: var(--text); font-size: 14px; }
 .inbox-labels .tsel { min-width: 110px; }
 .inbox-labels details[open] { flex-basis: 100%; }
 .inbox-labels summary { cursor: pointer; padding: 8px 4px; }
+.inbox-bank-description { margin: 0 0 8px; overflow-wrap: anywhere; }
+.inbox-bank-description span { display: block; }
+.inbox-apply-payee { margin-bottom: 8px; }
 .inbox-match { margin: 6px 0 6px 32px; color: var(--muted); overflow-wrap: anywhere; }
 .inbox-actions { justify-content: space-between; margin-top: 14px; }
 .payment-inbox .btn:disabled { opacity: .55; cursor: default; }
