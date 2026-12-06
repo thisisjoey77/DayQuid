@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { UsernameField, blocksSubmit, useUsernameCheck } from "./UsernameField";
-import { themes } from "@/lib/themes";
+import { supportsAmbientMotion, themes } from "@/lib/themes";
 import { useDisplayPreferences } from "@/lib/displayPreferences";
 import { TagVisual, type TagAppearance } from "./TagVisual";
 
@@ -50,7 +50,7 @@ const appearances: { value: TagAppearance; title: string; description: string }[
 ];
 
 export function AppearanceSettings() {
-  const { appearance, setAppearance, theme, setTheme } = useDisplayPreferences();
+  const { appearance, setAppearance, theme, setTheme, themeMotion, setThemeMotion } = useDisplayPreferences();
   return (
     <section className="settings-section fade">
       <h2>Appearance</h2>
@@ -72,6 +72,12 @@ export function AppearanceSettings() {
             </label>
           ))}
         </div>
+        {supportsAmbientMotion(theme) && (
+          <label className="check-label theme-motion">
+            <input type="checkbox" checked={themeMotion} onChange={(event) => setThemeMotion(event.target.checked)} />
+            Animate theme background
+          </label>
+        )}
       </fieldset>
       <fieldset className="settings-panel appearance-panel">
         <legend>Minimal calendar style</legend>

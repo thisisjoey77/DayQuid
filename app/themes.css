@@ -90,31 +90,60 @@
 }
 
 :is(:root[data-theme="y2k"], [data-theme-preview="y2k"]) {
-  --bg: #fcfaff;
-  --soft: #f0ebfa;
-  --hover: #e9ddfb;
-  --line: #ddd4eb;
-  --text: #25203c;
-  --muted: #625674;
-  --accent: #6230b4;
-  --primary: #5b2ba5;
-  --primary-hover: #462080;
-  --canvas: linear-gradient(145deg, #eee7fa, #f9f6ff 50%, #e9edf9);
-  --surface: linear-gradient(145deg, #eee8fa, #fbf9ff 51%, #e5ebf8);
-  --glass: linear-gradient(145deg, #eee7faf7, #fcfafffa 52%, #e8edf9f5);
+  --bg: #fbfaff;
+  --soft: #ececff;
+  --hover: #dedffc;
+  --line: #a3acd4;
+  --text: #20264b;
+  --muted: #4d5474;
+  --accent: #4634a9;
+  --primary: #372183;
+  --primary-hover: #241864;
+  --canvas: radial-gradient(ellipse at 78% 18%, #dce6ff, transparent 55%), linear-gradient(135deg, #cbcfe8, #efeaff 48%, #c5cde6);
+  --surface: linear-gradient(180deg, #fff 0%, #dfe5f9 42%, #b9c4e4 47%, #e2e2fb 80%, #fff 100%);
+  --glass: linear-gradient(155deg, #fcfbfff5, #ebedfffa 55%, #e0dff9f5);
+  --theme-control: linear-gradient(180deg, #fff 0%, #e0e4ff 48%, #c9d1fa 49%, #edf0ff 100%);
+  --theme-primary: linear-gradient(180deg, #6857bf, #4934a0 48%, #35217d 50%, #5544a7);
+  --theme-shell-shadow: 0 12px 28px #33376526, inset 0 1px #fff;
 }
 
 :is(:root[data-theme="aero"], [data-theme-preview="aero"]) {
   --bg: #fafffe;
-  --soft: #eaf7f9;
-  --hover: #e0f2f1;
-  --line: #cde5e9;
-  --text: #19343f;
-  --muted: #496771;
-  --accent: #23684d;
-  --primary: #216947;
-  --primary-hover: #18543a;
-  --canvas: linear-gradient(165deg, #ddf4ff, #f7fdff 45%, #ebf9e8);
-  --surface: linear-gradient(155deg, #e0f5ff, #f9feff 50%, #e5f7dc);
-  --glass: linear-gradient(155deg, #def4fefa, #fafffefa 55%, #e5f8ddf5);
+  --soft: #e7f6fb;
+  --hover: #d9eff7;
+  --line: #9fc7d9;
+  --text: #163442;
+  --muted: #3f6170;
+  --accent: #1b6246;
+  --primary: #175635;
+  --primary-hover: #0f4027;
+  --canvas: #b6def4;
+  --surface: linear-gradient(180deg, #f6fcff, #dff4ff 48%, #c0e4f7 50%, #eafdff);
+  --glass: linear-gradient(150deg, #f8fdfff8, #e9f9fff5 55%, #dff2d2f1);
+  --theme-control: linear-gradient(180deg, #fff, #effaff 46%, #d7effc 48%, #eaf9ff);
+  --theme-primary: linear-gradient(180deg, #488f41, #27723c 47%, #18532d 49%, #27723e);
+  --theme-shell-shadow: 0 12px 32px #18485a2b, inset 0 1px #fff;
+}
+
+:is(:root[data-theme="pulse"], [data-theme-preview="pulse"]) {
+  --bg: #101f2a;
+  --soft: #152b38;
+  --hover: #1b3745;
+  --line: #365d70;
+  --text: #effbff;
+  --muted: #b2cad4;
+  --accent: #6ce6ff;
+  --on-accent: #09212b;
+  --primary: #70e7ff;
+  --primary-hover: #a4f0ff;
+  --on-primary: #07212c;
+  --canvas: #07141d;
+  --surface: #102431;
+  --glass: linear-gradient(150deg, #132b38fa, #101e2bfc);
+  --danger: #ffada1;
+  --on-danger: #33150c;
+  --warning-bg: #322b24;
+  --warning-line: #70583b;
+  --warning-text: #efc78a;
+  color-scheme: dark;
 }
