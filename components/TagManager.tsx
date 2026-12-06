@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { merchantPalette } from "@/lib/importPayees";
 import { useLedger, type Data, type Kind } from "@/lib/store";
 import { Chip } from "./Chip";
+import { PayeeCategories } from "./PayeeCategories";
 import { ReviewLabels } from "./ReviewLabels";
 import { SlidingTabs } from "./SlidingTabs";
 
@@ -131,9 +132,10 @@ export function TagManager() {
   return (
     <div className="tags-page organize-page">
       <h1>Organize</h1>
-      <SlidingTabs label="Organize labels" items={sections.map((section) => ({
-        id: section.kind, label: section.title, content: <TagList {...section} />,
-      }))} />
+      <SlidingTabs label="Organize labels" items={[
+        ...sections.map((section) => ({ id: section.kind, label: section.title, content: <TagList {...section} /> })),
+        { id: "payee-categories", label: "Payee categories", content: <PayeeCategories /> },
+      ]} />
     </div>
   );
 }
