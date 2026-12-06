@@ -131,12 +131,22 @@ payment traced from the UI to MariaDB, [the backend contract](docs/backend.md)
 for API routes and schema inspection, and [DEPLOYMENT.md](DEPLOYMENT.md) for
 deployment and data-migration notes.
 
-## Payment Inbox beta
+## Announcing a release
 
-Set `NEXT_PUBLIC_PAYMENT_INBOX_BETA=all` for local development or a Vercel
-preview connected to staging. For a production pilot, set it to a comma-separated
-list of DayQuid account IDs and redeploy. Omit the variable to hide the inbox.
-The setting controls UI visibility and is embedded in the frontend build.
+Add a new entry at the top of [the release notes](lib/releases.ts) for
+user-visible releases that warrant a popup. Use the product version and a short
+feature title, such as **Payment Inbox · v0.2.0**. Use a patch bump for fixes,
+a minor bump for features, and a major bump for breaking releases. Keep the
+announcement version unique and include a few highlights with the names users
+will see in the app. The package version can be updated with
+`npm version <version> --no-git-tag-version`.
+
+The app opens the latest announcement after the calendar loads and remembers
+dismissal per account in that browser. **What’s new** in the account menu
+reopens it. Routine deploys with no new release entry leave the popup unchanged.
+Release notes ship with the Vercel build. Dismissals stay in browser storage.
+
+## Payment Inbox
 
 Use **Import CSV** on the calendar with a Chase credit card or checking activity CSV.
 The preview reads up to 500 transaction rows locally. It includes negative credit

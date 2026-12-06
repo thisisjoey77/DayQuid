@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import { useAuth } from "@/lib/auth";
 import { merchantPalette } from "@/lib/importPayees";
 import { money } from "@/lib/date";
 import {
@@ -12,13 +11,6 @@ import { useLedger, type Data, type Entry } from "@/lib/store";
 import { LabelPicker } from "./LabelPicker";
 import { PayeeField } from "./PayeeField";
 import { TagSelect } from "./TagSelect";
-
-export function PaymentInboxButton() {
-  const { user } = useAuth();
-  const beta = process.env.NEXT_PUBLIC_PAYMENT_INBOX_BETA?.split(",").map((value) => value.trim());
-  if (!user || (!beta?.includes("all") && !beta?.includes(String(user.id)))) return null;
-  return <PaymentInbox />;
-}
 
 export function PaymentInbox() {
   const { draft, general, context, tag, saving, saveError, conflict, applyReview } = useLedger();

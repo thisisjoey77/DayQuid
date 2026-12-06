@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
 import { fullName, initials } from "@/lib/user";
+import { ReleaseNotes } from "./ReleaseNotes";
 
 export function ProfileMenu() {
   const router = useRouter();
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const avatar = useRef<HTMLButtonElement>(null);
+  const releaseDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -29,7 +32,9 @@ export function ProfileMenu() {
 
   return (
     <div className="profile" ref={ref}>
+      <ReleaseNotes key={user.id} accountId={user.id} dialog={releaseDialog} />
       <button
+        ref={avatar}
         className={"avatar" + (open ? " open" : "")}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
@@ -57,6 +62,18 @@ export function ProfileMenu() {
             }}
           >
             Settings
+          </button>
+          <button
+            role="menuitem"
+            className="pmenu-item"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setOpen(false);
+              avatar.current?.focus();
+              releaseDialog.current?.showModal();
+            }}
+          >
+            What’s new
           </button>
           <button role="menuitem" className="pmenu-item" onClick={signOut}>
             Sign out

@@ -12,7 +12,7 @@ import { EntryForm, EntryRow } from "./Entries";
 import { MonthView, WeekView } from "./Views";
 import { Summary } from "./Summary";
 import { ExportMonth } from "./ExportMonth";
-import { PaymentInboxButton } from "./PaymentInbox";
+import { PaymentInbox } from "./PaymentInbox";
 import { useDisplayPreferences } from "@/lib/displayPreferences";
 
 export function GoToToday({ view }: { view: CalView }) {
@@ -72,7 +72,7 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
       <div className="bar calendar-bar">
         <div className="calendar-heading"><h1>{label}</h1><ViewControls /></div>
         <div className="bar-right">
-          <PaymentInboxButton />
+          <PaymentInbox />
           {(view === "month" || view === "week") && (
             <div className="tag-density" role="group" aria-label="Calendar tag display">
               <button
