@@ -73,6 +73,13 @@ export function PayeeCategories() {
     setNotice("Category changes undone.");
   }
 
+  function payeeButton(payee: Tag) {
+    return (
+      <button type="button" key={payee.id} title={payee.name} aria-pressed={selected.includes(payee.id)}
+        onClick={() => toggle(payee.id)}><Chip tag={payee} /></button>
+    );
+  }
+
   function card(name: string, payees: Tag[], headingTag?: Tag, target?: string) {
     return (
       <article className="payee-category-card" key={headingTag ? `category:${headingTag.id}` : name}
@@ -88,31 +95,31 @@ export function PayeeCategories() {
             <small className="muted">{payees.length} {payees.length === 1 ? "payee" : "payees"}</small>
           </h3>
         )}
-        {payees.length > 0 && <div className="payee-category-chips">
-          {payees.map((payee) => (
-            <button type="button" key={payee.id} title={payee.name} aria-pressed={selected.includes(payee.id)} onClick={() => toggle(payee.id)}>
-              <Chip tag={payee} />
-            </button>
-          ))}
-        </div>}
+        {payees.length > 0 && <div className="payee-category-chips">{payees.slice(0, 8).map(payeeButton)}</div>}
+        {payees.length > 8 && <details className="payee-category-more">
+          <summary>{payees.length - 8} more</summary>
+          <div className="payee-category-chips">{payees.slice(8).map(payeeButton)}</div>
+        </details>}
       </article>
     );
   }
 
   return <section className="payee-category-layout" aria-label="Payee categories">
     <div className="payee-category-controls settings-panel">
-      <LabelPicker label="Search payees to assign" placeholder="Search payees" tags={usable} value={selected} onChange={setSelected} />
+      <div className="payee-category-fields">
+        <LabelPicker label="Search payees to assign" placeholder="Search payees" tags={usable} value={selected} onChange={setSelected} />
+        <TagSelect value={destination} onChange={setDestination} tags={general.filter((tag) => !tag.archived)}
+          label="Destination category" placeholder="Choose a category" emptyLabel="Uncategorized" />
+        <div className="payee-category-actions">
+          <button className="btn primary" type="button" onClick={review} disabled={!canReview}>Review assignment</button>
+          {undo?.after === draft && <button className="btn" type="button" onClick={restore} disabled={busy}>Undo</button>}
+        </div>
+      </div>
       {selectedPayees.length > 0 && <div className="payee-category-chips" aria-label="Selected payees">
         {selectedPayees.map((payee) => <button type="button" key={payee.id} aria-label={`Remove ${payee.name} from selection`} onClick={() => toggle(payee.id)}>
           <Chip tag={payee} /><span aria-hidden="true">×</span>
         </button>)}
       </div>}
-      <TagSelect value={destination} onChange={setDestination} tags={general.filter((tag) => !tag.archived)}
-        label="Destination category" placeholder="Choose a category" emptyLabel="Uncategorized" />
-      <div className="payee-category-actions">
-        <button className="btn primary" type="button" onClick={review} disabled={!canReview}>Review assignment</button>
-        {undo?.after === draft && <button className="btn" type="button" onClick={restore} disabled={busy}>Undo</button>}
-      </div>
       <p className="muted small" role="status">
         {saving ? "Saving calendar…" : saveError || conflict ? "Resolve the calendar save issue to continue." : notice}
       </p>
@@ -125,7 +132,11 @@ export function PayeeCategories() {
       {unused.length > 0 && <article className="payee-category-card payee-category-empty">
         <h3 className="payee-category-heading"><Chip fallback="No activity yet" />
           <small className="muted">{unused.length} {unused.length === 1 ? "payee" : "payees"}</small></h3>
-        <div className="payee-category-chips">{unused.map((tag) => <Chip key={tag.id} tag={tag} />)}</div>
+        <div className="payee-category-chips">{unused.slice(0, 8).map((tag) => <Chip key={tag.id} tag={tag} />)}</div>
+        {unused.length > 8 && <details className="payee-category-more">
+          <summary>{unused.length - 8} more</summary>
+          <div className="payee-category-chips">{unused.slice(8).map((tag) => <Chip key={tag.id} tag={tag} />)}</div>
+        </details>}
       </article>}
     </div>
     <dialog ref={dialog} className="glass-dialog tag-dialog" aria-labelledby={reviewTitle}>

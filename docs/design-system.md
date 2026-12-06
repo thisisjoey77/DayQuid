@@ -6,7 +6,7 @@ and actions easy to scan. Use this guide for shared interface decisions and the
 
 ## Layout and hierarchy
 
-- Use the shared page gutters and width from `.page`. Use the narrower `.tags-page` width for Organize and its tools. Let controls wrap at phone widths and keep the same reading order.
+- Use the shared page gutters and width from `.page`. Use the narrower `.tags-page` width for Organize label lists. Use the full shared page width for boards such as Payee categories. Let controls wrap at phone widths and keep the same reading order.
 - Align related actions in one toolbar and use the same control height. Keep **Import CSV** with the calendar’s other actions. Give a page-level tool a labeled secondary action in the page heading.
 - Keep sliding tabs for peer views. **Categories**, **Payees**, and **Tags** describe label types. Open tools like **Payee categories** on their own page from the Organize heading and provide a visible way back.
 - Use Inter through the app layout. Follow the existing page heading, section heading, label, and small muted text styles. Use tabular figures where the calendar theme already calls for them.
@@ -39,8 +39,8 @@ until the user chooses **Use default colors**.
 
 ## Verification
 
-Compare a new flow with its closest existing surface. Check ordinary desktop and
-phone widths, long payee names, pointer and keyboard interaction, selected and
+Compare a new flow with its closest existing surface. Check laptop and phone
+widths, long labels, open menus, horizontal overflow, pointer and keyboard interaction, selected and
 disabled states, focus visibility, escape and dismissal, save errors, and reduced
 motion. Use the [theme brief](theme-direction.md) when changes affect its
 immersive themes. Use a populated calendar to confirm shared controls still fit

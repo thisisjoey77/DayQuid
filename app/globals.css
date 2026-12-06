@@ -265,6 +265,7 @@ a.brand { color: inherit; }
   width: 100%; height: 34px; display: flex; align-items: center; justify-content: space-between;
   padding: 0 14px 0 10px; background: var(--bg); border: 1px solid var(--line); text-align: left;
 }
+.tsel-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tsel-btn:hover { background: var(--soft); }
 .tsel-btn.open { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .chev { color: var(--muted); margin-left: 8px; flex: none; transition: transform .2s; }
@@ -715,8 +716,10 @@ label input { color: var(--text); font-size: 14px; }
 .payment-delete-list small { display: block; }
 .payment-delete-list strong { white-space: nowrap; }
 
-.payee-category-layout { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
-.payee-category-controls { display: grid; gap: 12px; }
+.payee-category-layout { display: grid; gap: 16px; }
+.payee-category-controls { display: grid; gap: 10px; }
+.payee-category-fields { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.payee-category-fields > .tsel { flex: 1 1 190px; min-width: 0; width: auto; }
 .payee-category-controls h3, .payee-category-controls p { margin: 0; }
 .payee-category-controls p:empty { display: none; }
 .organize-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
@@ -724,10 +727,11 @@ label input { color: var(--text); font-size: 14px; }
 .organize-tool { gap: 6px; white-space: nowrap; }
 .organize-tool svg { flex: none; }
 .payee-category-controls .tsel-btn { width: 100%; border-radius: 8px !important; }
-.payee-category-controls .tsel-menu { min-width: 100%; }
+.payee-category-controls .tsel-menu { width: 100%; }
+.payee-category-controls .tsel-opt .chip { overflow: hidden; text-overflow: ellipsis; }
 .payee-category-actions, .payee-category-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .payee-category-actions .btn:disabled { opacity: .55; cursor: default; }
-.payee-category-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; align-items: start; }
+.payee-category-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; align-items: start; }
 .payee-category-card { min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 10px !important; }
 .payee-category-card[data-destination] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .payee-category-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; width: 100%; margin: 0; padding: 9px 10px; }
@@ -736,11 +740,11 @@ button.payee-category-heading:hover { background: var(--soft); }
 .payee-category-heading .chip { white-space: normal; text-align: left; overflow-wrap: anywhere; }
 .payee-category-chips .chip { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .payee-category-heading small { font-weight: 400; }
+.payee-category-more summary { cursor: pointer; padding: 0 10px 9px; color: var(--muted); font-size: 12px; }
 .payee-category-card .payee-category-chips { padding: 0 10px 10px; }
 .payee-category-chips button { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 30px; padding: 2px 4px; background: transparent; border: 1px solid transparent; border-radius: 6px !important; }
 .payee-category-chips button:hover { border-color: var(--line); }
 .payee-category-chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
 @media (max-width: 680px) {
-  .payee-category-layout { grid-template-columns: minmax(0, 1fr); }
   .payee-category-chips button { min-height: 36px; }
 }
