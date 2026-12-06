@@ -732,11 +732,19 @@ label input { color: var(--text); font-size: 14px; }
 .payee-category-actions, .payee-category-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .payee-category-actions .btn:disabled { opacity: .55; cursor: default; }
 .payee-category-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; align-items: start; }
-.payee-category-card { min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 10px !important; }
+.payee-category-card {
+  min-width: 0; overflow: hidden; background: var(--bg); border: 1px solid var(--line); border-radius: 10px !important;
+}
 .payee-category-card[data-destination] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .payee-category-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; width: 100%; margin: 0; padding: 9px 10px; }
-button.payee-category-heading { background: none; border: 0; min-height: 42px; text-align: left; }
+button.payee-category-heading {
+  background: none; border: 0; border-radius: 9px 9px 0 0 !important; min-height: 42px; text-align: left;
+}
+button.payee-category-heading:only-child { border-radius: 9px !important; }
 button.payee-category-heading:hover { background: var(--soft); }
+button.payee-category-heading:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -3px; box-shadow: none;
+}
 .payee-category-heading .chip { white-space: normal; text-align: left; overflow-wrap: anywhere; }
 .payee-category-chips .chip { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .payee-category-heading small { font-weight: 400; }

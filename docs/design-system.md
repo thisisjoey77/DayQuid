@@ -23,6 +23,10 @@ and actions easy to scan. Use this guide for shared interface decisions and the
 | Label chip | Use [Chip](../components/Chip.tsx). Keep compact label geometry and the saved foreground and fill. Truncate long bank descriptions in dense boards and keep the full text available. |
 | Panel and dialog | Use the existing bordered cards, `.settings-panel`, and `.glass-dialog`. Standard controls that already have rounded geometry generally use 8 px, cards around 10–14 px, and glass dialogs 20 px. Follow the reference component’s exact shape. Preserve each theme’s geometry overrides. |
 
+A control that fills a rounded card must follow the card silhouette when hovered,
+pressed, or selected. Clip the fill at the card edge and keep keyboard focus
+visible with an inset outline. Check empty cards as well as populated cards.
+
 Use shared theme tokens such as `--bg`, `--soft`, `--line`, `--text`,
 `--muted`, and `--accent`. Reserve `--danger` and the danger button treatment
 for consequential actions. Keep payee colors distinct from interaction states.
@@ -40,8 +44,8 @@ until the user chooses **Use default colors**.
 ## Verification
 
 Compare a new flow with its closest existing surface. Check laptop and phone
-widths, long labels, open menus, horizontal overflow, pointer and keyboard interaction, selected and
-disabled states, focus visibility, escape and dismissal, save errors, and reduced
-motion. Use the [theme brief](theme-direction.md) when changes affect its
+widths, long labels, open menus, horizontal overflow, and pointer and keyboard
+interaction. Check hover and focus on selected controls, disabled states, Escape
+and dismissal, save errors, and reduced motion. Use the [theme brief](theme-direction.md) when changes affect its
 immersive themes. Use a populated calendar to confirm shared controls still fit
 the existing layout.
