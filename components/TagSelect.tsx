@@ -82,10 +82,12 @@ export function ContextSelect({
   value,
   onChange,
   tags,
+  placeholder = "Tags (optional)",
 }: {
   value: string[];
   onChange: (ids: string[]) => void;
   tags: Tag[];
+  placeholder?: string;
 }) {
   const [name, setName] = useState("");
   const { addTag } = useLedger();
@@ -96,7 +98,7 @@ export function ContextSelect({
   return (
     <details className="tsel context-select">
       <summary className="tsel-btn">
-        <span>{value.length ? `Tags (${value.length})` : "Tags (optional)"}</span>
+        <span>{value.length ? `Tags (${value.length})` : placeholder}</span>
         <span className="view-chevron" aria-hidden="true" />
       </summary>
       <div className="tsel-menu">

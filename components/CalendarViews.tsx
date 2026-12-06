@@ -8,6 +8,17 @@ type Settings = { general: string; specific: string; context: string; color: Kin
 const defaults: Settings = { general: "", specific: "", context: "", color: "general", group: "general" };
 const kinds: Kind[] = ["general", "specific", "context"];
 const labels = { general: "Category", specific: "Payee", context: "Tag" };
+function LabelIcon({ kind }: { kind: Kind }) {
+  return (
+    <svg className="label-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {kind === "general" && <path d="M3 6V4a1 1 0 0 1 1-1h4l2 2h6a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6Z" />}
+      {kind === "specific" && <path d="M4 17V9m12 8V9M3 17h14M8 17v-4h4v4M3 6l2-3h10l2 3v2a2 2 0 0 1-3.5 1.3 2.3 2.3 0 0 1-3.5 0 2.3 2.3 0 0 1-3.5 0A2 2 0 0 1 3 8V6Zm0 0h14" />}
+      {kind === "context" && <path d="M3 4v5l7 7a1.4 1.4 0 0 0 2 0l4-4a1.4 1.4 0 0 0 0-2L9 3H4a1 1 0 0 0-1 1Zm3.5 2.5h.01" />}
+    </svg>
+  );
+}
+
 type Saved = { name: string; settings: Settings };
 type State = { active: Settings; saved: Saved[] };
 function valid(s: Settings) {
@@ -120,9 +131,9 @@ export function ViewControls() {
           <section className="view-section" aria-label="Filters">
             <h3>Filter spending</h3>
             <div className="view-options">
-              {kinds.map((kind, index) => (
+              {kinds.map((kind) => (
                 <label className="view-option" key={kind}>
-                  <span><span className="filter-symbol" aria-hidden="true">{["▦", "◉", "◇"][index]}</span>{labels[kind]}</span>
+                  <span><LabelIcon kind={kind} />{labels[kind]}</span>
                   <select aria-label={labels[kind]} value={active[kind]} onChange={(event) => setOption(kind, event.target.value)}>
                     <option value="">All</option>
                     {active[kind] && !ledger[kind].some((tag) => tag.id === active[kind]) &&
@@ -146,7 +157,7 @@ export function ViewControls() {
               <div className="view-options">
                 {kinds.map((kind) => <button className="color-choice" type="button" key={kind} aria-pressed={active.color === kind}
                   onClick={() => setOption("color", kind)}>
-                  <span className={`color-preview color-preview-${kind}`} aria-hidden="true"><i /><i /><i /></span>
+                  <LabelIcon kind={kind} />
                   {labels[kind]}
                 </button>)}
               </div>

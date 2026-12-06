@@ -92,12 +92,6 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
             </div>
           )}
           {view === "month" && <ExportMonth month={cursor.slice(0, 7)} />}
-          <div className="totals">
-            <span className="total">{money(total)}</span>
-            {subscriptionTotal > 0 && (
-              <span className="sub-total">{money(subscriptionTotal)} subscriptions</span>
-            )}
-          </div>
           <Link className="btn" href={pathFor(view, stepDate(view, cur, -1))} aria-label="Previous">‹</Link>
           <Link className="btn" href={pathFor(view, new Date())}>Today</Link>
           <Link className="btn" href={pathFor(view, stepDate(view, cur, 1))} aria-label="Next">›</Link>

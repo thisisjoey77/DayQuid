@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { money } from "@/lib/date";
+import { fmt, money } from "@/lib/date";
 import { useLedger, type Subscription, type SubscriptionCadence } from "@/lib/store";
 import { blankPayee } from "@/lib/payees";
 import { PayeeField } from "./PayeeField";
@@ -19,7 +19,7 @@ function currentPlan(subscription: Subscription, onDate: string) {
 
 function SubscriptionCard({ subscription }: { subscription: Subscription }) {
   const { general, specific, context, updateSubscription, addSubscriptionPlan, removeSubscription } = useLedger();
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const today = useMemo(() => fmt(new Date()), []);
   const [payee, setPayee] = useState({ id: subscription.specific, text: "" });
   const [payeeError, setPayeeError] = useState("");
   useEffect(() => { setPayee({ id: subscription.specific, text: "" }); }, [subscription.specific]);
@@ -41,110 +41,95 @@ function SubscriptionCard({ subscription }: { subscription: Subscription }) {
       <summary className="subscription-head">
         <div className="subscription-meta">
           <Chip tag={tag} fallback="No payee" />
-          <span className="muted small">{active ? "Active" : "Inactive"}</span>
+          {subscription.endsOn && (
+            <span className="muted small">{active ? "Ends" : "Ended"} {subscription.endsOn}</span>
+          )}
         </div>
-        <strong>{money(plan?.amount ?? 0)} / {cadenceLabel(plan?.cadence ?? "monthly")}</strong>
+        <span className="subscription-price">
+          <strong>{plan ? money(plan.amount) : "No plan"}</strong>
+          {plan && <span className="muted"> / {cadenceLabel(plan.cadence)}</span>}
+          <span className="view-chevron" aria-hidden="true" />
+        </span>
       </summary>
       <div className="subscription-body">
-        <div className="subscription-grid">
-          <TagSelect
-            value={subscription.general}
-            onChange={(id) => updateSubscription(subscription.id, { general: id })}
-            tags={general}
-            placeholder="Category"
-            label="Subscription category"
-          />
-          <PayeeField value={payee} onChange={(next) => { setPayee(next); setPayeeError(""); }} />
-          {(payee.id !== subscription.specific || payee.text) && <button className="btn" type="button" onClick={() => {
-            try {
-              updateSubscription(subscription.id, {}, payee);
-              setPayeeError("");
-            } catch (cause) { setPayeeError((cause as Error).message); }
-          }}>Save payee</button>}
-          {payeeError && <p className="err" role="alert">{payeeError}</p>}
-          <ContextSelect
-            value={subscription.context}
-            onChange={(ids) => updateSubscription(subscription.id, { context: ids })}
-            tags={context}
-          />
-        </div>
-        <div className="subscription-grid">
-          <label>
-            End date
-            <input type="date" value={endsOn} onChange={(event) => setEndsOn(event.target.value)} />
-          </label>
-          <div className="subscription-actions">
-            <button
-              className="btn"
-              type="button"
-              onClick={() => updateSubscription(subscription.id, { endsOn })}
-            >
-              Save end date
-            </button>
-            <button
-              className="btn"
-              type="button"
-              onClick={() => {
+        <section className="subscription-section">
+          <h3>Details</h3>
+          <div className="subscription-fields">
+            <div>
+              <span className="field-caption">Category</span>
+              <TagSelect value={subscription.general} tags={general} placeholder="Uncategorized" label="Subscription category"
+                onChange={(id) => updateSubscription(subscription.id, { general: id })} />
+            </div>
+            <div>
+              <span className="field-caption">Payee</span>
+              <div className="subscription-inline">
+                <PayeeField value={payee} onChange={(next) => { setPayee(next); setPayeeError(""); }} />
+                {(payee.id !== subscription.specific || payee.text) && (
+                  <button className="btn" type="button" onClick={() => {
+                    try {
+                      const normalized = payee.text.trim().toLowerCase();
+                      updateSubscription(subscription.id, {}, payee);
+                      if (normalized && normalized === tag?.name.trim().toLowerCase()) {
+                        setPayee({ id: subscription.specific, text: "" });
+                      }
+                      setPayeeError("");
+                    } catch (cause) { setPayeeError((cause as Error).message); }
+                  }}>Save payee</button>
+                )}
+              </div>
+              {payeeError && <p className="err" role="alert">{payeeError}</p>}
+            </div>
+            <div>
+              <span className="field-caption">Tags</span>
+              <ContextSelect value={subscription.context} tags={context} placeholder="Choose tags"
+                onChange={(ids) => updateSubscription(subscription.id, { context: ids })} />
+            </div>
+            <form className="subscription-end" onSubmit={(event) => {
+              event.preventDefault();
+              updateSubscription(subscription.id, { endsOn });
+            }}>
+              <label>End date<input type="date" value={endsOn} onChange={(event) => setEndsOn(event.target.value)} /></label>
+              <button className="btn" type="submit" disabled={endsOn === subscription.endsOn}>Save date</button>
+              {subscription.endsOn && <button className="link" type="button" onClick={() => {
                 setEndsOn("");
                 updateSubscription(subscription.id, { endsOn: "" });
-              }}
-            >
-              Mark active
-            </button>
-            <button className="btn danger" type="button" onClick={() => removeSubscription(subscription.id)}>
-              Delete
-            </button>
+              }}>Remove end date</button>}
+            </form>
           </div>
-        </div>
-
-        <h3>Plan history</h3>
-        <div className="subscription-history">
-          {plans.map((entry) => (
-            <div key={entry.id} className="subscription-history-row">
-              <span>{entry.startsOn}</span>
-              <span>{money(entry.amount)}</span>
-              <span>{entry.cadence === "monthly" ? "Monthly" : "Yearly"}</span>
+        </section>
+        <section className="subscription-section">
+          <h3>Billing</h3>
+          {plans.length > 0 ? (
+            <div className="subscription-history" aria-label="Plan history">
+              {plans.map((entry) => (
+                <div key={entry.id} className="subscription-history-row">
+                  <time dateTime={entry.startsOn}>{entry.startsOn}</time>
+                  <span>{entry.cadence === "monthly" ? "Monthly" : "Yearly"}</span>
+                  <strong>{money(entry.amount)}</strong>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-
-        <form
-          className="subscription-plan-form"
-          onSubmit={(event) => {
+          ) : <p className="muted small">No billing history yet.</p>}
+          <form className="subscription-plan-form" onSubmit={(event) => {
             event.preventDefault();
             const amount = parseFloat(planAmount);
-            if (!isFinite(amount) || amount <= 0 || !planStartsOn) return;
-            addSubscriptionPlan(subscription.id, {
-              startsOn: planStartsOn,
-              amount,
-              cadence: planCadence,
-            });
+            if (!Number.isFinite(amount) || amount <= 0 || !planStartsOn) return;
+            addSubscriptionPlan(subscription.id, { startsOn: planStartsOn, amount, cadence: planCadence });
             setPlanAmount("");
-          }}
-        >
-          <h3>Add plan change</h3>
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0"
-            placeholder="Amount"
-            value={planAmount}
-            onChange={(event) => setPlanAmount(event.target.value)}
-            required
-          />
-          <select value={planCadence} onChange={(event) => setPlanCadence(event.target.value as SubscriptionCadence)}>
-            <option value="monthly">Monthly</option>
-            <option value="yearly">Yearly</option>
-          </select>
-          <input
-            type="date"
-            value={planStartsOn}
-            onChange={(event) => setPlanStartsOn(event.target.value)}
-            required
-          />
-          <button className="btn primary" type="submit">Save change</button>
-        </form>
+          }}>
+            <h4>Change billing plan</h4>
+            <label>Amount<input type="number" inputMode="decimal" step="0.01" min="0.01"
+              value={planAmount} onChange={(event) => setPlanAmount(event.target.value)} required /></label>
+            <label>Cycle<select value={planCadence} onChange={(event) => setPlanCadence(event.target.value as SubscriptionCadence)}>
+              <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+            </select></label>
+            <label>Effective date<input type="date" value={planStartsOn} onChange={(event) => setPlanStartsOn(event.target.value)} required /></label>
+            <button className="btn primary" type="submit">Save change</button>
+          </form>
+        </section>
+        <footer className="subscription-footer">
+          <button className="btn danger" type="button" onClick={() => removeSubscription(subscription.id)}>Delete subscription</button>
+        </footer>
       </div>
     </details>
   );
@@ -152,7 +137,7 @@ function SubscriptionCard({ subscription }: { subscription: Subscription }) {
 
 export function Subscriptions() {
   const { general, context, subscriptions, addSubscription } = useLedger();
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const today = useMemo(() => fmt(new Date()), []);
   const [payee, setPayee] = useState(blankPayee);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
@@ -175,8 +160,7 @@ export function Subscriptions() {
   return (
     <div className="subscriptions-page">
       <section className="subscription-new">
-        <h2>Add subscription</h2>
-        <p className="muted small">Choose a billing cycle, amount and start date. You can also add a category and payee.</p>
+        <h1>Subscriptions</h1>
         <form
           className="subscription-form"
           onSubmit={(event) => {
@@ -200,45 +184,25 @@ export function Subscriptions() {
             setForm((prev) => ({ ...prev, amount: "", endsOn: "" }));
           }}
         >
-          <TagSelect
-            value={form.general}
-            onChange={(id) => setForm((prev) => ({ ...prev, general: id }))}
-            tags={general}
-            placeholder="Category"
-            label="Subscription category"
-          />
-          <PayeeField value={payee} onChange={(next) => { setPayee(next); setError(""); }} />
-          <ContextSelect value={form.context} onChange={(ids) => setForm((prev) => ({ ...prev, context: ids }))} tags={context} />
-          <input
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            min="0"
-            placeholder="Amount"
-            value={form.amount}
-            onChange={(event) => setForm((prev) => ({ ...prev, amount: event.target.value }))}
-            required
-          />
-          <select
-            value={form.cadence}
-            onChange={(event) => setForm((prev) => ({ ...prev, cadence: event.target.value as SubscriptionCadence }))}
-          >
-            <option value="monthly">Monthly</option>
-            <option value="yearly">Yearly</option>
-          </select>
-          <input
-            type="date"
-            aria-label="Start date"
-            value={form.startsOn}
-            onChange={(event) => setForm((prev) => ({ ...prev, startsOn: event.target.value }))}
-            required
-          />
-          <input
-            type="date"
-            value={form.endsOn}
-            onChange={(event) => setForm((prev) => ({ ...prev, endsOn: event.target.value }))}
-            aria-label="Optional end date"
-          />
+          <div><span className="field-caption">Payee</span>
+            <PayeeField value={payee} onChange={(next) => { setPayee(next); setError(""); }} />
+          </div>
+          <div><span className="field-caption">Category</span>
+            <TagSelect value={form.general} tags={general} placeholder="Choose" label="Subscription category"
+              onChange={(id) => setForm((prev) => ({ ...prev, general: id }))} />
+          </div>
+          <div><span className="field-caption">Tags</span>
+            <ContextSelect value={form.context} tags={context} placeholder="Choose" onChange={(ids) => setForm((prev) => ({ ...prev, context: ids }))} />
+          </div>
+          <label>Amount<input type="number" inputMode="decimal" step="0.01" min="0.01" placeholder="0.00"
+            value={form.amount} onChange={(event) => setForm((prev) => ({ ...prev, amount: event.target.value }))} required /></label>
+          <label>Cycle<select value={form.cadence} onChange={(event) => setForm((prev) => ({ ...prev, cadence: event.target.value as SubscriptionCadence }))}>
+            <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+          </select></label>
+          <label>Start date<input type="date" value={form.startsOn}
+            onChange={(event) => setForm((prev) => ({ ...prev, startsOn: event.target.value }))} required /></label>
+          <label><span>End date <span className="field-optional">(optional)</span></span><input type="date" value={form.endsOn}
+            onChange={(event) => setForm((prev) => ({ ...prev, endsOn: event.target.value }))} /></label>
           <button className="btn primary" type="submit">Add subscription</button>
           {error && <p className="err" role="alert">{error}</p>}
         </form>
