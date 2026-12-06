@@ -63,7 +63,14 @@ export function AuthForm() {
             setMessage("If this email has an account, check your inbox for a reset link.");
           }
         } catch (err) {
-          setError((err as Error).message);
+          const { code, message } = err as Error & { code?: string };
+          const invalidCredentials = code === "auth/invalid-credential" ||
+            code === "auth/wrong-password" || code === "auth/user-not-found";
+          if (mode === "in" && invalidCredentials) {
+            setError("Email or password is incorrect. If you use Google for DayQuid, choose Sign in with Google.");
+          } else {
+            setError(message);
+          }
         } finally {
           setBusy(false);
         }
@@ -80,7 +87,7 @@ export function AuthForm() {
         {mode === "up" && <p className="muted small">Already used DayQuid? Register with the email on your existing account to keep your calendar.</p>}
         <label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)}
           autoComplete="email" autoFocus required /></label>
-        {mode !== "reset" && <label>Password<input type="password" value={password}
+        {mode !== "reset" && <label>DayQuid password<input type="password" value={password}
           onChange={e => setPassword(e.target.value)} autoComplete={mode === "in" ? "current-password" : "new-password"}
           minLength={mode === "up" ? 8 : undefined} required /></label>}
         {error && <p className="err" role="alert">{error}</p>}
