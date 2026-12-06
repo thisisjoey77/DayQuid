@@ -28,16 +28,21 @@ function AppearancePreview({ appearance }: { appearance: TagAppearance }) {
 
 function useAction() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<void>, done: string) => {
+    if (busy) return;
+    setBusy(true);
     setMsg(null);
     try {
       await fn();
       setMsg({ ok: true, text: done });
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
     }
   };
-  return { msg, run };
+  return { msg, busy, run };
 }
 
 const Msg = ({ m }: { m: { ok: boolean; text: string } | null }) =>
@@ -156,8 +161,8 @@ export function PersonalSettings() {
 }
 
 export function SecuritySettings() {
-  const { changePassword, deleteAccount, signOut, hasPassword } = useAuth();
-  const [password, setPassword] = useState({ current: "", next: "" });
+  const { user, changePassword, setPassword, deleteAccount, signOut, hasPassword } = useAuth();
+  const [password, setPasswordFields] = useState({ current: "", next: "", repeat: "" });
   const [confirmation, setConfirmation] = useState("");
   const change = useAction();
   const deletion = useAction();
@@ -166,25 +171,35 @@ export function SecuritySettings() {
     <section className="settings-section fade">
       <h2>Security</h2>
       <div className="security-grid">
-        {hasPassword && <section className="settings-panel">
-          <h3>Change password</h3>
+        <section className="settings-panel">
+          <h3>{hasPassword ? "Change password" : "Set a DayQuid password"}</h3>
+          {!hasPassword && <p className="muted small">
+            Use {user?.email} and a DayQuid password as another way to sign in. Google will ask you to confirm.
+          </p>}
           <form className="settings-form settings-form-single" onSubmit={(event) => {
             event.preventDefault();
             change.run(async () => {
-              await changePassword(password.current, password.next);
-              setPassword({ current: "", next: "" });
-            }, "Password updated");
+              if (hasPassword) {
+                await changePassword(password.current, password.next);
+              } else {
+                if (password.next !== password.repeat) throw new Error("The passwords don’t match.");
+                await setPassword(password.next);
+              }
+              setPasswordFields({ current: "", next: "", repeat: "" });
+            }, hasPassword ? "Password updated" : "DayQuid password set. You can now sign in with email and password.");
           }}>
-            <label>Current password<input type="password" value={password.current} autoComplete="current-password" required
-              onChange={(event) => setPassword({ ...password, current: event.target.value })} /></label>
-            <label>New password<input type="password" value={password.next} autoComplete="new-password" minLength={8} required
-              onChange={(event) => setPassword({ ...password, next: event.target.value })} /></label>
+            {hasPassword && <label>Current password<input type="password" value={password.current} autoComplete="current-password" required disabled={change.busy}
+              onChange={(event) => setPasswordFields({ ...password, current: event.target.value })} /></label>}
+            <label>New password<input type="password" value={password.next} autoComplete="new-password" minLength={8} required disabled={change.busy}
+              onChange={(event) => setPasswordFields({ ...password, next: event.target.value })} /></label>
+            {!hasPassword && <label>Confirm new password<input type="password" value={password.repeat} autoComplete="new-password" required disabled={change.busy}
+              onChange={(event) => setPasswordFields({ ...password, repeat: event.target.value })} /></label>}
             <div className="settings-actions">
-              <button className="btn primary" type="submit">Update password</button>
+              <button className="btn primary" type="submit" disabled={change.busy}>{hasPassword ? "Update password" : "Set password"}</button>
               <Msg m={change.msg} />
             </div>
           </form>
-        </section>}
+        </section>
         <section className="settings-panel settings-session">
           <h3>Current session</h3>
           <button className="btn" type="button" onClick={signOut}>Sign out</button>

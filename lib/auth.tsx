@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  createUserWithEmailAndPassword, EmailAuthProvider, GoogleAuthProvider, onIdTokenChanged,
+  createUserWithEmailAndPassword, EmailAuthProvider, GoogleAuthProvider, linkWithCredential, onIdTokenChanged,
   reauthenticateWithCredential, reauthenticateWithPopup,
   sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
   signOut as firebaseSignOut,
@@ -127,6 +127,15 @@ function useSession() {
     },
     changePassword: async (password: string, next: string) => {
       await updatePassword(await reauthenticate(password), next);
+    },
+    setPassword: async (password: string) => {
+      const identity = await reauthenticate();
+      if (identity !== account() || !identity.emailVerified || !identity.email) {
+        throw new Error("Sign in again with your verified Google account.");
+      }
+      await linkWithCredential(identity, EmailAuthProvider.credential(identity.email, password));
+      // Provider data changes on the same Firebase user object.
+      setSession((current) => current.state === "ready" && current.identity === identity ? { ...current } : current);
     },
     deleteAccount: async (password?: string) => {
       const identity = await reauthenticate(password);
