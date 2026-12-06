@@ -9,6 +9,7 @@ export type User = {
   first_name: string | null;
   last_name: string | null;
   created_at: string;
+  needs_profile_setup?: boolean;
 };
 
 export class ApiError extends Error {

@@ -100,7 +100,7 @@ export function AppearanceSettings() {
 }
 
 export function PersonalSettings() {
-  const { user, updateProfile, changeEmail } = useAuth();
+  const { user, updateProfile, changeEmail, hasPassword } = useAuth();
   const [profile, setProfile] = useState({
     username: user?.username ?? "",
     first_name: user?.first_name ?? "",
@@ -137,14 +137,15 @@ export function PersonalSettings() {
       <form className="settings-panel settings-form" onSubmit={(event) => {
         event.preventDefault();
         emailAction.run(async () => {
-          await changeEmail(email.trim(), password);
+          await changeEmail(email.trim(), hasPassword ? password : undefined);
           setPassword("");
         }, "Check your new inbox to verify the address, then sign in again.");
       }}>
         <label>Sign-in email<input type="email" autoComplete="email" value={email} required
           onChange={(event) => setEmail(event.target.value)} /></label>
-        <label>Current password<input type="password" autoComplete="current-password" value={password} required
-          onChange={(event) => setPassword(event.target.value)} /></label>
+        {hasPassword && <label>Current password<input type="password" autoComplete="current-password" value={password} required
+          onChange={(event) => setPassword(event.target.value)} /></label>}
+        {!hasPassword && <p className="muted small">Confirm the change with your Google account.</p>}
         <div className="settings-actions">
           <button className="btn" disabled={email.trim() === user?.email}>Change email</button>
           <Msg m={emailAction.msg} />
@@ -155,7 +156,7 @@ export function PersonalSettings() {
 }
 
 export function SecuritySettings() {
-  const { changePassword, deleteAccount, signOut } = useAuth();
+  const { changePassword, deleteAccount, signOut, hasPassword } = useAuth();
   const [password, setPassword] = useState({ current: "", next: "" });
   const [confirmation, setConfirmation] = useState("");
   const change = useAction();
@@ -165,7 +166,7 @@ export function SecuritySettings() {
     <section className="settings-section fade">
       <h2>Security</h2>
       <div className="security-grid">
-        <section className="settings-panel">
+        {hasPassword && <section className="settings-panel">
           <h3>Change password</h3>
           <form className="settings-form settings-form-single" onSubmit={(event) => {
             event.preventDefault();
@@ -183,7 +184,7 @@ export function SecuritySettings() {
               <Msg m={change.msg} />
             </div>
           </form>
-        </section>
+        </section>}
         <section className="settings-panel settings-session">
           <h3>Current session</h3>
           <button className="btn" type="button" onClick={signOut}>Sign out</button>
@@ -194,11 +195,12 @@ export function SecuritySettings() {
           <form className="settings-form settings-form-single" onSubmit={(event) => {
             event.preventDefault();
             if (window.confirm("Delete your account permanently?")) {
-              deletion.run(() => deleteAccount(confirmation), "Account deleted");
+              deletion.run(() => deleteAccount(hasPassword ? confirmation : undefined), "Account deleted");
             }
           }}>
-            <label>Confirm with password<input type="password" value={confirmation} autoComplete="current-password" required
-              onChange={(event) => setConfirmation(event.target.value)} /></label>
+            {hasPassword && <label>Confirm with password<input type="password" value={confirmation} autoComplete="current-password" required
+              onChange={(event) => setConfirmation(event.target.value)} /></label>}
+            {!hasPassword && <p className="muted small">Confirm deletion with your Google account.</p>}
             <div className="settings-actions">
               <button className="btn danger" type="submit">Delete account</button>
               <Msg m={deletion.msg} />

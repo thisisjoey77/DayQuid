@@ -52,7 +52,7 @@ if sudo mariadb -N MAIN_DB -e "SHOW COLUMNS FROM users LIKE 'email'" | grep -q '
 fi
 ```
 
-Rehearse on staging. The automated suite needs the local server.py, Python 3.11+ and MariaDB server tools. These commands create an isolated database instance with networking disabled. The test mocks Firebase verification and uses real HTTP handlers and SQL. It creates a uniquely named schema, runs migration 002 twice and drops the fixture after the tests.
+Rehearse on staging. The automated suite needs the local server.py, Python 3.11+ and MariaDB server tools. These commands create an isolated database instance with networking disabled. The test mocks Firebase verification and uses real HTTP handlers and SQL. It creates a uniquely named schema, runs migrations 002 and 003 twice and drops the fixture after the tests.
 
 ```bash
 # From the DayQuid source directory on a development or staging machine
@@ -160,3 +160,39 @@ python3 tests/verify_calendar_api.py https://YOUR-STAGING-API
 If the cutover fails, stop the API, retain the current module and database, and keep the frontend in maintenance. Before anyone has used Firebase account management or written new data, the backup module and matching frontend release can be restored with the previous service environment. The additional nullable columns and indexes can stay in place. For a failure after use, preserve linked UIDs, user IDs and document revisions and fix forward. Restoring a pre-cutover database can discard accepted ledger writes or reconnect a changed account to its legacy password.
 
 If an account deletion loses its database connection after Firebase confirms deletion, MariaDB may retain a row linked to a deleted UID. Confirm the UID's deletion in Firebase and reconcile the original deletion request under maintenance before removing the local row. Never relink that row solely because a new Firebase account has the same email.
+
+## Roll out Google sign-in and profile setup
+
+1. In Firebase Authentication, enable **Google** under **Sign-in method**, select the project support email, and check that the live frontend hostname is in **Authorized domains**. [Firebase Google sign-in](https://firebase.google.com/docs/auth/web/google-signin)
+2. Back up MAIN_DB as described above, then run `sudo mariadb MAIN_DB < 003-profile-setup.sql` on Lightsail from the directory containing the uploaded migration. Existing users keep their current profiles. Install the reviewed `server.py` in the module Uvicorn actually imports and restart the API using its regular environment.
+3. Deploy the frontend after the API update. Sign in with a verified legacy account to confirm it opens its existing calendar. Test a new Google account and a new email/password account on staging. Check a taken and an available username, reload before completing the form, then complete setup and reload again. Confirm that the welcome form appears until setup is complete.
+
+### Link a legacy username to a verified email
+
+Check both the legacy username and the target email in MAIN_DB before the first sign-in with that email. This tells you whether the legacy row already owns the address or whether Firebase sign-in has already provisioned a separate row.
+
+```sql
+USE MAIN_DB;
+SET @legacy_username = 'REPLACE_WITH_LEGACY_USERNAME';
+SET @target_email = 'REPLACE_WITH_VERIFIED_EMAIL';
+SELECT u.id, u.username, u.email, u.firebase_uid IS NOT NULL AS linked, u.is_active,
+       (SELECT COUNT(*) FROM calendars WHERE user_id = u.id) AS calendars,
+       (SELECT COUNT(*) FROM calendars c JOIN calendar_documents d ON d.calendar_id = c.id
+        WHERE c.user_id = u.id) AS saved_ledgers
+FROM users u
+WHERE u.username = @legacy_username OR u.email = @target_email;
+```
+
+If the active legacy row already has the target email, sign in with that verified email and confirm that the original calendar opens. If the query shows only the active legacy row, its email is empty and it has no Firebase UID, assign the verified email in the same MariaDB session.
+
+```sql
+UPDATE users AS legacy
+LEFT JOIN users AS other ON other.email = @target_email AND other.id <> legacy.id
+SET legacy.email = @target_email
+WHERE legacy.username = @legacy_username AND legacy.is_active = 1
+  AND legacy.firebase_uid IS NULL AND (legacy.email IS NULL OR TRIM(legacy.email) = '')
+  AND other.id IS NULL;
+SELECT ROW_COUNT() AS updated_users;
+```
+
+Expect one updated row. The next verified sign-in binds the Firebase UID to the same MariaDB user ID and retains its calendars and ledger revisions. If the target email belongs to a separate row, or the legacy row already uses a different address or Firebase UID, stop and reconcile the identities and calendars before making changes. Keep both records while investigating.

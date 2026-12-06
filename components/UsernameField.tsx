@@ -11,34 +11,30 @@ export const blocksSubmit = (s: CheckState) => s === "taken" || s === "invalid" 
 
 export function useUsernameCheck(value: string, own?: string): CheckState {
   const { checkUsername } = useAuth();
-  const [state, setState] = useState<CheckState>("idle");
+  const [result, setResult] = useState<{ value: string; state: CheckState } | null>(null);
+  const needsCheck = value !== "" && value.toLowerCase() !== own?.toLowerCase();
+  const valid = USERNAME_RE.test(value);
 
   useEffect(() => {
-    if (!value || value.toLowerCase() === own?.toLowerCase()) {
-      setState("idle");
-      return;
-    }
-    if (!USERNAME_RE.test(value)) {
-      setState("invalid");
-      return;
-    }
-    setState("checking");
+    if (!needsCheck || !valid) return;
     let stale = false;
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       try {
-        const r = await checkUsername(value);
-        if (!stale) setState(r.available ? "available" : "taken");
+        const { available } = await checkUsername(value);
+        if (!stale) setResult({ value, state: available ? "available" : "taken" });
       } catch {
-        if (!stale) setState("error");
+        if (!stale) setResult({ value, state: "error" });
       }
     }, 400);
     return () => {
       stale = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
-  }, [value, own, checkUsername]);
+  }, [value, valid, needsCheck, checkUsername]);
 
-  return state;
+  if (!needsCheck) return "idle";
+  if (!valid) return "invalid";
+  return result?.value === value ? result.state : "checking";
 }
 
 const MESSAGES: Record<CheckState, string> = {

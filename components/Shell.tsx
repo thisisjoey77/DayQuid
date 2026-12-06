@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { LedgerProvider, useLedger } from "@/lib/store";
 import { AuthForm, VerifyEmail } from "./AuthForm";
+import { ProfileSetup } from "./ProfileSetup";
 import { CalendarViewProvider } from "./CalendarViews";
 import { Header } from "./Header";
 import { DisplayPreferences } from "@/lib/displayPreferences";
@@ -26,6 +27,9 @@ function Gate({ children }: { children: ReactNode }) {
     <button className="link" onClick={signOut}>Sign out</button>
   </section></main>;
   if (session.state !== "ready") return <AuthForm />;
+  if (session.profile.needs_profile_setup) {
+    return <ProfileSetup key={session.identity.uid} displayName={session.identity.displayName} />;
+  }
   return (
     <LedgerProvider key={session.identity.uid} userId={String(session.profile.id)} firebaseUid={session.identity.uid}>
       <Content>{children}</Content>

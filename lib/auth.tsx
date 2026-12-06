@@ -2,8 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  createUserWithEmailAndPassword, EmailAuthProvider, onIdTokenChanged, reauthenticateWithCredential,
-  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut as firebaseSignOut,
+  createUserWithEmailAndPassword, EmailAuthProvider, GoogleAuthProvider, onIdTokenChanged,
+  reauthenticateWithCredential, reauthenticateWithPopup,
+  sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup,
+  signOut as firebaseSignOut,
   updatePassword, verifyBeforeUpdateEmail, type User as FirebaseUser,
 } from "firebase/auth";
 import { api, type User } from "./api";
@@ -15,6 +17,12 @@ type Session =
   | { state: "unverified"; identity: FirebaseUser }
   | { state: "error"; message: string }
   | { state: "ready"; identity: FirebaseUser; profile: User };
+
+function googleProvider() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return provider;
+}
 
 function useSession() {
   const [session, setSession] = useState<Session>({ state: "loading" });
@@ -66,9 +74,13 @@ function useSession() {
     return session.identity;
   }
 
-  async function reauthenticate(password: string) {
+  async function reauthenticate(password?: string) {
     const identity = account();
-    await reauthenticateWithCredential(identity, EmailAuthProvider.credential(identity.email!, password));
+    if (password !== undefined) {
+      await reauthenticateWithCredential(identity, EmailAuthProvider.credential(identity.email!, password));
+    } else {
+      await reauthenticateWithPopup(identity, googleProvider());
+    }
     return identity;
   }
 
@@ -80,6 +92,9 @@ function useSession() {
 
   return {
     session, delivery, user: session.state === "ready" ? session.profile : null,
+    hasPassword: session.state === "ready" &&
+      session.identity.providerData.some(({ providerId }) => providerId === "password"),
+    signInWithGoogle: () => signInWithPopup(clientAuth(), googleProvider()),
     signIn: (email: string, password: string) => signInWithEmailAndPassword(clientAuth(), email, password),
     signUp: async (email: string, password: string) => {
       const { user } = await createUserWithEmailAndPassword(clientAuth(), email, password);
@@ -102,13 +117,18 @@ function useSession() {
       const updated = await api<User>("/me", { method: "PATCH", body: profile, uid: identity.uid });
       if (clientAuth().currentUser === identity) setSession({ state: "ready", identity, profile: updated });
     },
-    changeEmail: async (email: string, password: string) => {
+    completeProfileSetup: async (profile: Profile) => {
+      const identity = account();
+      const updated = await api<User>("/me/profile-setup", { method: "PUT", body: profile, uid: identity.uid });
+      if (clientAuth().currentUser === identity) setSession({ state: "ready", identity, profile: updated });
+    },
+    changeEmail: async (email: string, password?: string) => {
       await verifyBeforeUpdateEmail(await reauthenticate(password), email);
     },
     changePassword: async (password: string, next: string) => {
       await updatePassword(await reauthenticate(password), next);
     },
-    deleteAccount: async (password: string) => {
+    deleteAccount: async (password?: string) => {
       const identity = await reauthenticate(password);
       await identity.getIdToken(true);
       await api("/me", { method: "DELETE", uid: identity.uid });

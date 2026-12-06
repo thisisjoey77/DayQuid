@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import type { User as FirebaseUser } from "firebase/auth";
 import { useAuth } from "@/lib/auth";
 
 export function AuthForm() {
-  const { signIn, signUp, resetPassword } = useAuth();
+  const { signIn, signInWithGoogle, signUp, resetPassword } = useAuth();
   const [mode, setMode] = useState<"in" | "up" | "reset">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -19,6 +20,32 @@ export function AuthForm() {
     setMessage("");
     setPassword("");
     setError("");
+  }
+
+  async function googleSignIn() {
+    setBusy(true);
+    setError("");
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      switch ((err as { code?: string }).code) {
+        case "auth/popup-closed-by-user":
+          break;
+        case "auth/popup-blocked":
+          setError("Allow pop-ups for DayQuid and try again.");
+          break;
+        case "auth/account-exists-with-different-credential":
+          setError("This email already has an account. Sign in with your existing method.");
+          break;
+        case "auth/operation-not-allowed":
+          setError("Google sign-in is unavailable. You can still sign in with email.");
+          break;
+        default:
+          setError((err as Error).message);
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -43,6 +70,13 @@ export function AuthForm() {
       }}>
         <div className="brand">DayQuid</div>
         <h1>{title}</h1>
+        {mode !== "reset" && <>
+          <button type="button" className="btn google-sign-in" disabled={busy} onClick={googleSignIn}>
+            <Image src="/google-sign-in.png" width={18} height={18} alt="" unoptimized />
+            Sign in with Google
+          </button>
+          <div className="auth-divider">or</div>
+        </>}
         {mode === "up" && <p className="muted small">Already used DayQuid? Register with the email on your existing account to keep your calendar.</p>}
         <label>Email<input type="email" value={email} onChange={e => setEmail(e.target.value)}
           autoComplete="email" autoFocus required /></label>
