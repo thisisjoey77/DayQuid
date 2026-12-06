@@ -99,7 +99,11 @@
   --accent: #4634a9;
   --primary: #372183;
   --primary-hover: #241864;
-  --canvas: radial-gradient(ellipse at 78% 18%, #dce6ff, transparent 55%), linear-gradient(135deg, #cbcfe8, #efeaff 48%, #c5cde6);
+  --canvas: linear-gradient(145deg, #342d61, #201d3a 70%, #46436e);
+  --theme-wallpaper: url("/y2k-player-shell.webp");
+  --theme-tab-radius: 6px;
+  --theme-tab-hover: #e7e4f5;
+  --theme-tab-active: #dddaf0;
   --surface: linear-gradient(180deg, #fff 0%, #dfe5f9 42%, #b9c4e4 47%, #e2e2fb 80%, #fff 100%);
   --glass: linear-gradient(155deg, #fcfbfff5, #ebedfffa 55%, #e0dff9f5);
   --theme-control: linear-gradient(180deg, #fff 0%, #e0e4ff 48%, #c9d1fa 49%, #edf0ff 100%);
@@ -117,7 +121,11 @@
   --accent: #1b6246;
   --primary: #175635;
   --primary-hover: #0f4027;
-  --canvas: #b6def4;
+  --canvas: linear-gradient(#408fd0, #a5ddf8 72%, #759c45);
+  --theme-wallpaper: url("/aero-glass-meadow.webp");
+  --theme-tab-radius: 9px;
+  --theme-tab-hover: #e8faff;
+  --theme-tab-active: linear-gradient(#f1ffff, #d7f1fa 48%, #b6e0ed 50%, #e4f7ed);
   --surface: linear-gradient(180deg, #f6fcff, #dff4ff 48%, #c0e4f7 50%, #eafdff);
   --glass: linear-gradient(150deg, #f8fdfff8, #e9f9fff5 55%, #dff2d2f1);
   --theme-control: linear-gradient(180deg, #fff, #effaff 46%, #d7effc 48%, #eaf9ff);
@@ -126,20 +134,24 @@
 }
 
 :is(:root[data-theme="pulse"], [data-theme-preview="pulse"]) {
-  --bg: #101f2a;
-  --soft: #152b38;
-  --hover: #1b3745;
-  --line: #365d70;
-  --text: #effbff;
-  --muted: #b2cad4;
-  --accent: #6ce6ff;
-  --on-accent: #09212b;
-  --primary: #70e7ff;
-  --primary-hover: #a4f0ff;
-  --on-primary: #07212c;
-  --canvas: #07141d;
-  --surface: #102431;
-  --glass: linear-gradient(150deg, #132b38fa, #101e2bfc);
+  --bg: #18242b;
+  --soft: #202e37;
+  --hover: #293d48;
+  --line: #40565f;
+  --text: #edf6f8;
+  --muted: #b3c7ce;
+  --accent: #83e7e9;
+  --on-accent: #0b2228;
+  --primary: #81dcdf;
+  --primary-hover: #b0f1f0;
+  --on-primary: #0b2228;
+  --canvas: radial-gradient(ellipse at 18% 6%, #243e49, #131b24 53%, #080c10 85%);
+  --theme-wallpaper: url("/pulse-analyzer.webp");
+  --theme-tab-radius: 5px;
+  --theme-tab-hover: #243640;
+  --theme-tab-active: #243942;
+  --surface: linear-gradient(#25333c, #171f28);
+  --glass: linear-gradient(145deg, #22303bf9, #141d24fa);
   --danger: #ffada1;
   --on-danger: #33150c;
   --warning-bg: #322b24;

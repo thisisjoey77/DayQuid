@@ -5,8 +5,8 @@ export const themes = [
   { id: "glacier", name: "Glacier", description: "Cool gray-blue and ink" },
   { id: "rose", name: "Rose", description: "Dusty pink and berry" },
   { id: "y2k", name: "Y2K", description: "Indigo player shell and brushed silver trim" },
-  { id: "aero", name: "Frutiger Aero", description: "Dewy meadow, glossy glass, and bubbles" },
-  { id: "pulse", name: "Pulse", description: "Dark circuitry with cyan light trails" },
+  { id: "aero", name: "Frutiger Aero", description: "Sunlit meadow and frosted glass" },
+  { id: "pulse", name: "Pulse", description: "Graphite instruments and cyan readouts" },
 ] as const;
 
 export type Theme = typeof themes[number]["id"];

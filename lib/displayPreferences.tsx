@@ -56,11 +56,7 @@ export function DisplayPreferences({ children }: { children: ReactNode }) {
 
   return (
     <Context.Provider value={{ theme, setTheme, themeMotion, setThemeMotion, compact, setCompact, appearance, setAppearance }}>
-      {supportsAmbientMotion(theme) && (
-        <div className="theme-atmosphere" aria-hidden="true" data-motion={themeMotion}>
-          <i /><i /><i /><i /><i />
-        </div>
-      )}
+      {themeMotion && supportsAmbientMotion(theme) && <div className="theme-atmosphere" aria-hidden="true" />}
       {children}
     </Context.Provider>
   );
