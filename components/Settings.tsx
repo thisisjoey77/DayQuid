@@ -40,157 +40,131 @@ function useAction() {
 }
 
 const Msg = ({ m }: { m: { ok: boolean; text: string } | null }) =>
-  m && <p className={m.ok ? "ok" : "err"}>{m.text}</p>;
+  m && <p className={m.ok ? "ok" : "err"} role={m.ok ? "status" : "alert"}>{m.text}</p>;
 
-export function Settings() {
-  const { user, updateProfile, changePassword, deleteAccount, signOut } = useAuth();
+const appearances: { value: TagAppearance; title: string; description: string }[] = [
+  { value: "markers", title: "Minimal markers", description: "Keep the amount separate from the tags." },
+  { value: "amount", title: "Amount inside tag", description: "Combine the amount and tag shape." },
+  { value: "squares", title: "Squares", description: "Show adjacent color squares beside the amount." },
+];
+
+export function AppearanceSettings() {
   const { appearance, setAppearance } = useDisplayPreferences();
-  const [p, setP] = useState({
+  return (
+    <section className="settings-section fade">
+      <h2>Appearance</h2>
+      <fieldset className="settings-panel appearance-panel">
+        <legend>Minimal calendar style</legend>
+        <div className="appearance-options">
+          {appearances.map(({ value, title, description }) => (
+            <label className="appearance-choice" key={value}>
+              <span className="appearance-choice-head">
+                <span className="appearance-choice-title">{title}</span>
+                <input type="radio" name="appearance" value={value} checked={appearance === value}
+                  onChange={() => setAppearance(value)} aria-label={title} />
+              </span>
+              <span className="muted small">{description}</span>
+              <AppearancePreview appearance={value} />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </section>
+  );
+}
+
+export function PersonalSettings() {
+  const { user, updateProfile } = useAuth();
+  const [profile, setProfile] = useState({
     username: user?.username ?? "",
     first_name: user?.first_name ?? "",
     last_name: user?.last_name ?? "",
     email: user?.email ?? "",
   });
-  const [pw, setPw] = useState({ current: "", next: "" });
-  const [del, setDel] = useState("");
-  const profile = useAction();
-  const uState = useUsernameCheck(p.username, user?.username);
-  const password = useAction();
-  const danger = useAction();
+  const action = useAction();
+  const username = useUsernameCheck(profile.username, user?.username);
 
   return (
-    <div className="settings">
-      <section className="fade">
-        <h2>Appearance</h2>
-        <p className="muted small section-intro">Choose how minimized calendar entries are displayed.</p>
-        <div className="appearance-options" role="radiogroup" aria-label="Minimal tag style">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={appearance === "markers"}
-            className={"appearance-choice" + (appearance === "markers" ? " selected" : "")}
-            onClick={() => setAppearance("markers")}
-          >
-            <span className="appearance-choice-title">Minimal markers</span>
-            <span className="muted small">Keep the amount separate from the tags.</span>
-            <AppearancePreview appearance="markers" />
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={appearance === "amount"}
-            className={"appearance-choice" + (appearance === "amount" ? " selected" : "")}
-            onClick={() => setAppearance("amount")}
-          >
-            <span className="appearance-choice-title">Amount inside tag</span>
-            <span className="muted small">Combine the amount and tag shape.</span>
-            <AppearancePreview appearance="amount" />
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={appearance === "squares"}
-            className={"appearance-choice" + (appearance === "squares" ? " selected" : "")}
-            onClick={() => setAppearance("squares")}
-          >
-            <span className="appearance-choice-title">Squares</span>
-            <span className="muted small">Keep the amount left of adjacent tag colors.</span>
-            <AppearancePreview appearance="squares" />
-          </button>
+    <section className="settings-section fade">
+      <h2>Personal info</h2>
+      <form className="settings-panel settings-form" onSubmit={(event) => {
+        event.preventDefault();
+        action.run(() => updateProfile({
+          username: profile.username,
+          first_name: profile.first_name || null,
+          last_name: profile.last_name || null,
+          email: profile.email || null,
+        }), "Profile saved");
+      }}>
+        <label>First name<input autoComplete="given-name" value={profile.first_name}
+          onChange={(event) => setProfile({ ...profile, first_name: event.target.value })} /></label>
+        <label>Last name<input autoComplete="family-name" value={profile.last_name}
+          onChange={(event) => setProfile({ ...profile, last_name: event.target.value })} /></label>
+        <UsernameField label="Username" value={profile.username} state={username}
+          onChange={(value) => setProfile({ ...profile, username: value })} />
+        <label>Email<input type="email" autoComplete="email" value={profile.email}
+          onChange={(event) => setProfile({ ...profile, email: event.target.value })} /></label>
+        <div className="settings-actions">
+          <button className="btn primary" type="submit" disabled={blocksSubmit(username)}>Save profile</button>
+          <Msg m={action.msg} />
         </div>
-      </section>
+      </form>
+    </section>
+  );
+}
 
-      <section className="fade">
-        <h2>Profile</h2>
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            profile.run(
-              () =>
-                updateProfile({
-                  username: p.username,
-                  first_name: p.first_name || null,
-                  last_name: p.last_name || null,
-                  email: p.email || null,
-                }),
-              "Saved",
-            );
-          }}
-        >
-          <UsernameField
-            label="Username"
-            value={p.username}
-            onChange={(v) => setP({ ...p, username: v })}
-            state={uState}
-          />
-          <div className="row2">
-            <label>
-              First name
-              <input value={p.first_name} onChange={(e) => setP({ ...p, first_name: e.target.value })} autoComplete="given-name" />
-            </label>
-            <label>
-              Last name
-              <input value={p.last_name} onChange={(e) => setP({ ...p, last_name: e.target.value })} autoComplete="family-name" />
-            </label>
-          </div>
-          <label>
-            Email
-            <input type="email" value={p.email} onChange={(e) => setP({ ...p, email: e.target.value })} />
-          </label>
-          <Msg m={profile.msg} />
-          <button className="btn primary" type="submit" disabled={blocksSubmit(uState)}>Save</button>
-        </form>
-      </section>
+export function SecuritySettings() {
+  const { changePassword, deleteAccount, signOut } = useAuth();
+  const [password, setPassword] = useState({ current: "", next: "" });
+  const [confirmation, setConfirmation] = useState("");
+  const change = useAction();
+  const deletion = useAction();
 
-      <section className="fade">
-        <h2>Password</h2>
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            password.run(async () => {
-              await changePassword(pw.current, pw.next);
-              setPw({ current: "", next: "" });
+  return (
+    <section className="settings-section fade">
+      <h2>Security</h2>
+      <div className="security-grid">
+        <section className="settings-panel">
+          <h3>Change password</h3>
+          <form className="settings-form settings-form-single" onSubmit={(event) => {
+            event.preventDefault();
+            change.run(async () => {
+              await changePassword(password.current, password.next);
+              setPassword({ current: "", next: "" });
             }, "Password updated");
-          }}
-        >
-          <label>
-            Current password
-            <input type="password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} autoComplete="current-password" required />
-          </label>
-          <label>
-            New password
-            <input type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} autoComplete="new-password" minLength={8} required />
-          </label>
-          <Msg m={password.msg} />
-          <button className="btn primary" type="submit">Update password</button>
-        </form>
-      </section>
-
-      <section className="fade">
-        <h2>Session</h2>
-        <button className="btn" onClick={signOut}>Sign out</button>
-      </section>
-
-      <section className="fade">
-        <h2>Delete account</h2>
-        <p className="muted small">Permanently removes your account and all its data on the server.</p>
-        <form
-          className="stack"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (confirm("Delete your account permanently?")) danger.run(() => deleteAccount(del), "Deleted");
-          }}
-        >
-          <label>
-            Confirm with password
-            <input type="password" value={del} onChange={(e) => setDel(e.target.value)} autoComplete="current-password" required />
-          </label>
-          <Msg m={danger.msg} />
-          <button className="btn danger" type="submit">Delete account</button>
-        </form>
-      </section>
-    </div>
+          }}>
+            <label>Current password<input type="password" value={password.current} autoComplete="current-password" required
+              onChange={(event) => setPassword({ ...password, current: event.target.value })} /></label>
+            <label>New password<input type="password" value={password.next} autoComplete="new-password" minLength={8} required
+              onChange={(event) => setPassword({ ...password, next: event.target.value })} /></label>
+            <div className="settings-actions">
+              <button className="btn primary" type="submit">Update password</button>
+              <Msg m={change.msg} />
+            </div>
+          </form>
+        </section>
+        <section className="settings-panel settings-session">
+          <h3>Current session</h3>
+          <button className="btn" type="button" onClick={signOut}>Sign out</button>
+        </section>
+        <section className="settings-panel settings-danger">
+          <h3>Delete account</h3>
+          <p className="muted small">Permanently deletes your account and all its data.</p>
+          <form className="settings-form settings-form-single" onSubmit={(event) => {
+            event.preventDefault();
+            if (window.confirm("Delete your account permanently?")) {
+              deletion.run(() => deleteAccount(confirmation), "Account deleted");
+            }
+          }}>
+            <label>Confirm with password<input type="password" value={confirmation} autoComplete="current-password" required
+              onChange={(event) => setConfirmation(event.target.value)} /></label>
+            <div className="settings-actions">
+              <button className="btn danger" type="submit">Delete account</button>
+              <Msg m={deletion.msg} />
+            </div>
+          </form>
+        </section>
+      </div>
+    </section>
   );
 }

@@ -1,9 +1,5 @@
-import { Settings } from "@/components/Settings";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return (
-    <main className="page narrow">
-      <Settings />
-    </main>
-  );
+  redirect("/settings/personal-info");
 }
