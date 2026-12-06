@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { money } from "@/lib/date";
 import { useLedger, type Data, type Kind } from "@/lib/store";
 import { changeAssignments } from "@/lib/organization";
+import { OptionSelect } from "./OptionSelect";
 
 export function ReviewLabels({ before, kind, source, close, applied }: {
   before: Data; kind: Kind; source: string; close: () => void; applied: (after: Data) => void;
@@ -40,12 +41,18 @@ export function ReviewLabels({ before, kind, source, close, applied }: {
   }
   return <dialog ref={dialog} onCancel={close} aria-label="Review label changes" className="tag-dialog glass-dialog">
     <h2>Review uses of {sourceName}</h2>
-    {kind === "specific" && <label>Change <select aria-label="Change" value={categorize ? "category" : "payee"} onChange={(e) => {
-      setCategorize(e.target.value === "category"); setTarget("");
-    }}><option value="payee">Replace payee</option><option value="category">Assign category</option></select></label>}
-    <label>Destination <select aria-label="Destination" value={target} onChange={(e) => setTarget(e.target.value)}>
-      <option value="">Unassigned</option>{options.filter((t) => !t.archived && (categorize || t.id !== source)).map((t) =>
-        <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+    {kind === "specific" && <div className="select-field"><span>Change</span>
+      <OptionSelect label="Change" value={categorize ? "category" : "payee"}
+        options={[{ id: "payee", label: "Replace payee" }, { id: "category", label: "Assign category" }]}
+        onChange={(value) => { setCategorize(value === "category"); setTarget(""); }} />
+    </div>}
+    <div className="select-field"><span>Destination</span>
+      <OptionSelect label="Destination" value={target} onChange={setTarget} options={[
+        { id: "", label: "Unassigned" },
+        ...options.filter((tag) => !tag.archived && (categorize || tag.id !== source)).map((tag) =>
+          ({ id: tag.id, label: tag.name, tag })),
+      ]} />
+    </div>
     {categorize && <label className="check-label"><input type="checkbox" checked={clear} onChange={(e) => setClear(e.target.checked)} /> Clear payee on selected records</label>}
     <div className="review-uses">
       {entries.map((e) => <label className="check-label" key={e.id}><input type="checkbox" checked={payments.has(e.id)}

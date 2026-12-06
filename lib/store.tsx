@@ -14,6 +14,8 @@ import { CalendarConflict, calendarSession } from "./repository";
 
 import { categoryLabels } from "./organization";
 import { resolvePayee, type PayeeChoice } from "./payees";
+import { merchantPalette } from "./importPayees";
+import { createPaymentId } from "./paymentDates";
 
 export type Tag = { id: string; name: string; color: string; bg: string; parent?: string; pinned?: boolean; archived?: boolean; accent?: boolean };
 export type Entry = {
@@ -57,7 +59,7 @@ const seed = (): Data => {
   const specific = [
     s("CVS", "#ffffff", "#c0281e"),
     s("Uber", "#ffffff", "#000000"),
-    s("Lime", "#000000", "#5fd33e"),
+    { ...s("Lime", "#000000", "#5fd33e"), ...merchantPalette("Lime") },
     s("Zipcar", "#ffffff", "#66a52f"),
   ];
   return { general, specific, context: [], entries: [], subscriptions: [] };
@@ -70,6 +72,7 @@ type Ctx = {
   ready: boolean;
   loadError: string | null;
   saveError: string | null;
+  saving: boolean;
   conflict: CalendarConflict | null;
   draft: Data;
   retryLoad: () => void;
@@ -117,7 +120,7 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
   const [saveAttempt, setSaveAttempt] = useState(0);
 
   const [conflict, setConflict] = useState<CalendarConflict | null>(null);
-  const baseline = useRef<Data | null>(null);
+  const [baseline, setBaseline] = useState<Data | null>(null);
   const session = useRef<ReturnType<typeof calendarSession> | null>(null);
 
   useEffect(() => {
@@ -130,7 +133,7 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
       .then((loaded) => {
         if (!active) return;
         const initial = loaded ?? seed();
-        baseline.current = initial;
+        setBaseline(initial);
         setData(initial);
         setConflict(null);
         setSaveError(null);
@@ -148,12 +151,12 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
 
   useEffect(() => {
     const current = session.current;
-    if (!current || !ready || loadError || conflict || data === baseline.current) return;
+    if (!current || !ready || loadError || conflict || data === baseline) return;
     let active = true;
     const timeout = setTimeout(() => {
       current.save(data)
         .then(() => {
-          if (active) { baseline.current = data; setSaveError(null); }
+          if (active) { setBaseline(data); setSaveError(null); }
         })
         .catch((error: unknown) => {
           if (active) {
@@ -166,18 +169,18 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
       active = false;
       clearTimeout(timeout);
     };
-  }, [data, ready, userId, firebaseUid, loadError, saveAttempt, conflict]);
+  }, [data, ready, userId, firebaseUid, loadError, saveAttempt, conflict, baseline]);
 
   useEffect(() => {
     function protectDraft(event: BeforeUnloadEvent) {
-      if (ready && data !== baseline.current) {
+      if (ready && data !== baseline) {
         event.preventDefault();
         event.returnValue = "";
       }
     }
     window.addEventListener("beforeunload", protectDraft);
     return () => window.removeEventListener("beforeunload", protectDraft);
-  }, [data, ready]);
+  }, [data, ready, baseline]);
 
   const general = useMemo(() => categoryLabels(data.general), [data.general]);
   const tagIndex = useMemo(() => {
@@ -193,6 +196,7 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
       conflict,
       loadError,
       saveError,
+      saving: ready && data !== baseline,
       retryLoad: () => setLoadAttempt((n) => n + 1),
       retrySave: () => setSaveAttempt((n) => n + 1),
       general,
@@ -202,7 +206,7 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
       subscriptions: data.subscriptions,
       tag,
       addEntry: (e, payee) =>
-        withPayee(payee, e.specific, (d, specific) => ({ ...d, entries: [...d.entries, { ...e, specific, id: uid() }] })),
+        withPayee(payee, e.specific, (d, specific) => ({ ...d, entries: [...d.entries, { ...e, specific, id: createPaymentId() }] })),
       updateEntry: (id, e, payee) =>
         withPayee(payee, e.specific, (d, specific) => ({
           ...d,
@@ -218,7 +222,8 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
       addTag: (kind, name) => {
         const id = uid();
         if (!name.trim() || [...name.trim()].length > 50 || currentData.current[kind].length >= 500) return "";
-        setData((d) => ({ ...d, [kind]: [...d[kind], { id, name: name.trim(), color: "#111111", bg: "#ececea" }] }));
+        const palette = (kind === "specific" && merchantPalette(name)) || { color: "#111111", bg: "#ececea" };
+        setData((d) => ({ ...d, [kind]: [...d[kind], { id, name: name.trim(), ...palette }] }));
         return id;
       },
       updateTag: (kind, id, patch) =>
@@ -267,7 +272,7 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
           subscriptions: d.subscriptions.filter((subscription) => subscription.id !== id),
         })),
     }),
-    [data, ready, loadError, saveError, conflict, general, tag, withPayee, setData],
+    [data, ready, loadError, saveError, conflict, general, tag, withPayee, setData, baseline],
   );
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;

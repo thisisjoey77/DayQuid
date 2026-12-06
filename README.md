@@ -130,3 +130,31 @@ See [the architecture map](docs/architecture.md) for file ownership and a
 payment traced from the UI to MariaDB, [the backend contract](docs/backend.md)
 for API routes and schema inspection, and [DEPLOYMENT.md](DEPLOYMENT.md) for
 deployment and data-migration notes.
+
+## Announcing a release
+
+Add a new entry at the top of [the release notes](lib/releases.ts) for
+user-visible releases that warrant a popup. Use the product version and a short
+feature title, such as **Payment Inbox · v0.2.0**. Use a patch bump for fixes,
+a minor bump for features, and a major bump for breaking releases. Keep the
+announcement version unique and include a few highlights with the names users
+will see in the app. The package version can be updated with
+`npm version <version> --no-git-tag-version`.
+
+The app opens the latest announcement after the calendar loads and remembers
+dismissal per account in that browser. **What’s new** in the account menu
+reopens it. Routine deploys with no new release entry leave the popup unchanged.
+Release notes ship with the Vercel build. Dismissals stay in browser storage.
+
+## Payment Inbox
+
+Use **Import CSV** on the calendar with a Chase credit card or checking activity CSV.
+The preview reads up to 500 transaction rows locally. It includes negative credit
+card `Sale` rows using the transaction date and negative checking `DEBIT_CARD`
+purchases using the posting date. The specific Tech Dining Panda Express descriptor
+is also eligible when Chase labels it `MISC_DEBIT`. Review and approve the selected payments. **Undo last import** is available on the same calendar page until
+you navigate away or reload. Undo keeps any imported payments edited after
+approval and any payee labels created during the import.
+
+Point the Vercel preview at a staging API and Firebase project before testing
+saves. Refer to the [deployment runbook](DEPLOYMENT.md) for the staging save check.

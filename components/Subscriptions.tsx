@@ -4,9 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { fmt, money } from "@/lib/date";
 import { useLedger, type Subscription, type SubscriptionCadence } from "@/lib/store";
 import { blankPayee } from "@/lib/payees";
+import { OptionSelect } from "./OptionSelect";
 import { PayeeField } from "./PayeeField";
 import { Chip } from "./Chip";
 import { ContextSelect, TagSelect } from "./TagSelect";
+
+const cadenceOptions = [{ id: "monthly", label: "Monthly" }, { id: "yearly", label: "Yearly" }];
 
 function cadenceLabel(cadence: SubscriptionCadence) {
   return cadence === "monthly" ? "month" : "year";
@@ -120,9 +123,10 @@ function SubscriptionCard({ subscription }: { subscription: Subscription }) {
             <h4>Change billing plan</h4>
             <label>Amount<input type="number" inputMode="decimal" step="0.01" min="0.01"
               value={planAmount} onChange={(event) => setPlanAmount(event.target.value)} required /></label>
-            <label>Cycle<select value={planCadence} onChange={(event) => setPlanCadence(event.target.value as SubscriptionCadence)}>
-              <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
-            </select></label>
+            <div className="select-field"><span className="field-caption">Cycle</span>
+              <OptionSelect label="Billing plan cycle" value={planCadence} options={cadenceOptions}
+                onChange={(value) => setPlanCadence(value as SubscriptionCadence)} />
+            </div>
             <label>Effective date<input type="date" value={planStartsOn} onChange={(event) => setPlanStartsOn(event.target.value)} required /></label>
             <button className="btn primary" type="submit">Save change</button>
           </form>
@@ -196,9 +200,10 @@ export function Subscriptions() {
           </div>
           <label>Amount<input type="number" inputMode="decimal" step="0.01" min="0.01" placeholder="0.00"
             value={form.amount} onChange={(event) => setForm((prev) => ({ ...prev, amount: event.target.value }))} required /></label>
-          <label>Cycle<select value={form.cadence} onChange={(event) => setForm((prev) => ({ ...prev, cadence: event.target.value as SubscriptionCadence }))}>
-            <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
-          </select></label>
+          <div className="select-field"><span className="field-caption">Cycle</span>
+            <OptionSelect label="Subscription cycle" value={form.cadence} options={cadenceOptions}
+              onChange={(value) => setForm((prev) => ({ ...prev, cadence: value as SubscriptionCadence }))} />
+          </div>
           <label>Start date<input type="date" value={form.startsOn}
             onChange={(event) => setForm((prev) => ({ ...prev, startsOn: event.target.value }))} required /></label>
           <label><span>End date <span className="field-optional">(optional)</span></span><input type="date" value={form.endsOn}
