@@ -8,7 +8,7 @@ import type { Kind } from "@/lib/store";
 import { Chip } from "./Chip";
 import { TagVisual, type TagAppearance } from "./TagVisual";
 
-const Grid = createContext<{ map: Map<string, Entry[]>; color: Kind; contextId: string } | null>(null);
+const Grid = createContext<{ map: Map<string, Entry[]>; color: Kind; contextIds: string[] } | null>(null);
 function useGrid() {
   const { entries, settings } = useCalendarView();
   return useMemo(() => {
@@ -18,7 +18,7 @@ function useGrid() {
     if (l) l.push(e);
     else map.set(e.date, [e]);
   }
-  return { map, color: settings.color, contextId: settings.context };
+  return { map, color: settings.color, contextIds: settings.context };
   }, [entries, settings]);
 }
 
@@ -35,7 +35,7 @@ function Mini({ e, compact, appearance }: { e: Entry; compact: boolean; appearan
     return (
       <div className="mini compact-mini" title={label} aria-label={`${money(e.amount)}; ${label}`}>
         {appearance !== "amount" && <span className="mini-amt">{money(e.amount)}</span>}
-        <TagVisual general={grid.color === "general" ? general : grid.color === "specific" ? specific : tag("context",grid.contextId || e.context[0])} specific={grid.color === "general" && specific?.accent !== false ? specific : undefined} amount={money(e.amount)} appearance={appearance} />
+        <TagVisual general={grid.color === "general" ? general : grid.color === "specific" ? specific : tag("context",grid.contextIds.find((id) => e.context.includes(id)) ?? e.context[0])} specific={grid.color === "general" && specific?.accent !== false ? specific : undefined} amount={money(e.amount)} appearance={appearance} />
       </div>
     );
   }

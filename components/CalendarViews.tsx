@@ -3,9 +3,10 @@
 import { createContext, useContext, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLedger, type Kind } from "@/lib/store";
+import { LabelPicker } from "./LabelPicker";
 
-type Settings = { general: string; specific: string; context: string; color: Kind; group: Kind };
-const defaults: Settings = { general: "", specific: "", context: "", color: "general", group: "general" };
+type Settings = Record<Kind, string[]> & { color: Kind; group: Kind };
+const defaults: Settings = { general: [], specific: [], context: [], color: "general", group: "general" };
 const kinds: Kind[] = ["general", "specific", "context"];
 const labels = { general: "Category", specific: "Payee", context: "Tag" };
 function LabelIcon({ kind }: { kind: Kind }) {
@@ -21,15 +22,38 @@ function LabelIcon({ kind }: { kind: Kind }) {
 
 type Saved = { name: string; settings: Settings };
 type State = { active: Settings; saved: Saved[] };
-function valid(s: Settings) {
-  return s && kinds.every((k) => typeof s[k] === "string") && kinds.includes(s.group) && kinds.includes(s.color);
+function readSettings(value: unknown): Settings | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Partial<Record<keyof Settings, unknown>>;
+  const color = kinds.find((kind) => kind === raw.color);
+  const group = kinds.find((kind) => kind === raw.group);
+  if (!color || !group) return null;
+  const settings = { ...defaults, color, group };
+  for (const kind of kinds) {
+    const filter = raw[kind];
+    if (typeof filter === "string") settings[kind] = filter ? [filter] : [];
+    else if (Array.isArray(filter) && filter.every((id) => typeof id === "string")) {
+      settings[kind] = [...new Set(filter.filter(Boolean))];
+    } else return null;
+  }
+  return settings;
 }
+
 function load(key: string): State {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (valid(data?.active) && Array.isArray(data.saved) && data.saved.every((v: Saved) => typeof v.name === "string" && valid(v.settings))) return data;
-  } catch { /* Start with the default view if browser storage is unavailable. */ }
-  return { active: defaults, saved: [] };
+    const active = readSettings(data?.active) ?? defaults;
+    const saved: Saved[] = [];
+    if (Array.isArray(data?.saved)) {
+      for (const view of data.saved) {
+        const settings = readSettings(view?.settings);
+        if (settings && typeof view?.name === "string") saved.push({ name: view.name, settings });
+      }
+    }
+    return { active, saved };
+  } catch {
+    return { active: defaults, saved: [] };
+  }
 }
 const Context = createContext<{ state: State; change: (next: State) => void; storageError: string } | null>(null);
 export function CalendarViewProvider({ children }: { children: ReactNode }) {
@@ -49,10 +73,14 @@ export function useCalendarView() {
   const { entries, subscriptions, general } = useLedger();
   const settings = ctx.state.active;
   return useMemo(() => {
-    const categoryIds = new Set(general.filter((t) => t.id === settings.general || t.parent === settings.general).map((t) => t.id));
-    function matches(e: {general:string; specific:string; context:string[]}) {
-      return (!settings.general || categoryIds.has(e.general)) && (!settings.specific || e.specific === settings.specific) &&
-        (!settings.context || e.context.includes(settings.context));
+    const categoryIds = new Set(settings.general);
+    for (const category of general) {
+      if (category.parent && settings.general.includes(category.parent)) categoryIds.add(category.id);
+    }
+    function matches(entry: { general: string; specific: string; context: string[] }) {
+      return (!settings.general.length || categoryIds.has(entry.general)) &&
+        (!settings.specific.length || settings.specific.includes(entry.specific)) &&
+        (!settings.context.length || entry.context.some((id) => settings.context.includes(id)));
     }
     return { entries: entries.filter(matches), subscriptions: subscriptions.filter(matches), settings };
   }, [entries, subscriptions, general, settings]);
@@ -66,7 +94,7 @@ export function useViewGrouping() {
 }
 
 function sameSettings(left: Settings, right: Settings) {
-  return kinds.every((key) => left[key] === right[key]) && left.group === right.group && left.color === right.color;
+  return kinds.every((key) => left[key].length === right[key].length && left[key].every((id) => right[key].includes(id))) && left.group === right.group && left.color === right.color;
 }
 
 export function ViewControls() {
@@ -78,9 +106,9 @@ export function ViewControls() {
   const [showSave, setShowSave] = useState(false);
   const active = state.active;
   const currentView = state.saved.find((view) => sameSettings(view.settings, active));
-  const activeFilters = kinds.filter((kind) => active[kind]);
+  const activeFilters = kinds.filter((kind) => active[kind].length);
   const existing = state.saved.find((view) => view.name === name.trim());
-  function setOption(key: keyof Settings, value: string) {
+  function setOption<K extends keyof Settings>(key: K, value: Settings[K]) {
     change({ ...state, active: { ...active, [key]: value } });
   }
   function open() {
@@ -97,13 +125,14 @@ export function ViewControls() {
     <div className="view-toolbar">
       <button className="btn view-trigger" type="button" aria-haspopup="dialog" onClick={open}>
         <span className="view-icon" aria-hidden="true" />
-        <span>{currentView?.name ?? "Calendar view"}</span>
+        <span>Preferences</span>
         <span className="view-chevron" aria-hidden="true" />
       </button>
       {activeFilters.map((kind) => (
         <button className="view-filter-pill" type="button" key={kind}
-          aria-label={`Clear ${labels[kind].toLowerCase()} filter`} onClick={() => setOption(kind, "")}>
-          <span>{ledger[kind].find((tag) => tag.id === active[kind])?.name ?? "Removed label"}</span>
+          aria-label={`Clear ${labels[kind].toLowerCase()} filter`} onClick={() => setOption(kind, [])}>
+          <span>{ledger[kind].find((tag) => tag.id === active[kind][0])?.name ?? "Removed label"}</span>
+          {active[kind].length > 1 && <span className="muted">+{active[kind].length - 1}</span>}
           <span aria-hidden="true">×</span>
         </button>
       ))}
@@ -111,8 +140,8 @@ export function ViewControls() {
         onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
         <div className="view-panel">
           <header className="panel-heading">
-            <h2 id={id}>Calendar view</h2>
-            <button className="btn panel-close" type="button" aria-label="Close calendar view" onClick={() => dialog.current?.close()}>×</button>
+            <h2 id={id}>Preferences</h2>
+            <button className="btn panel-close" type="button" aria-label="Close preferences" onClick={() => dialog.current?.close()}>×</button>
           </header>
           <section className="view-section" aria-label="Saved views">
             <h3>Saved views</h3>
@@ -130,17 +159,25 @@ export function ViewControls() {
           </section>
           <section className="view-section" aria-label="Filters">
             <h3>Filter spending</h3>
+            <p className="muted small filter-hint">Match any selection within a group. Combine groups to narrow your results.</p>
             <div className="view-options">
               {kinds.map((kind) => (
-                <label className="view-option" key={kind}>
+                <div className="view-option" key={kind}>
                   <span><LabelIcon kind={kind} />{labels[kind]}</span>
-                  <select aria-label={labels[kind]} value={active[kind]} onChange={(event) => setOption(kind, event.target.value)}>
-                    <option value="">All</option>
-                    {active[kind] && !ledger[kind].some((tag) => tag.id === active[kind]) &&
-                      <option value={active[kind]}>Removed label</option>}
-                    {ledger[kind].map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
-                  </select>
-                </label>
+                  <LabelPicker label={labels[kind]} placeholder="Search…" tags={ledger[kind]} value={active[kind]}
+                    onChange={(ids) => setOption(kind, ids)} />
+                  {active[kind].length > 0 && (
+                    <div className="selected-filters">
+                      {active[kind].map((id) => {
+                        const label = ledger[kind].find((tag) => tag.id === id)?.name ?? "Removed label";
+                        return <button key={id} type="button" className="view-filter-pill" aria-label={`Remove ${label} filter`}
+                          onClick={() => setOption(kind, active[kind].filter((item) => item !== id))}>
+                          <span>{label}</span><span aria-hidden="true">×</span>
+                        </button>;
+                      })}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           </section>

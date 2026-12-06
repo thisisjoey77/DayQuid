@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLedger, type Tag } from "@/lib/store";
+import { LabelPicker } from "./LabelPicker";
 import { Chip } from "./Chip";
 
 export function TagSelect({
@@ -89,35 +90,7 @@ export function ContextSelect({
   tags: Tag[];
   placeholder?: string;
 }) {
-  const [name, setName] = useState("");
   const { addTag } = useLedger();
-  function create() {
-    const id = addTag("context", name);
-    if (id) { onChange([...value, id]); setName(""); }
-  }
-  return (
-    <details className="tsel context-select">
-      <summary className="tsel-btn">
-        <span>{value.length ? `Tags (${value.length})` : placeholder}</span>
-        <span className="view-chevron" aria-hidden="true" />
-      </summary>
-      <div className="tsel-menu">
-        <div className="inline-tag-create"><input aria-label="New tag name" placeholder="New tag" maxLength={50} value={name} onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); create(); } }} />
-        <button type="button" className="btn" disabled={!name.trim() || tags.length >= 500} onClick={create}>Add tag</button></div>
-        {tags.filter((tag) => !tag.archived || value.includes(tag.id)).map((tag) => (
-          <label key={tag.id} className="tsel-opt context-option check-label">
-            <input
-              type="checkbox"
-              checked={value.includes(tag.id)}
-              onChange={(event) => onChange(
-                event.target.checked ? [...value, tag.id] : value.filter((id) => id !== tag.id),
-              )}
-            />
-            <Chip tag={tag} />
-          </label>
-        ))}
-      </div>
-    </details>
-  );
+  return <LabelPicker label="Tags" placeholder={placeholder} tags={tags} value={value} onChange={onChange}
+    onCreate={(name) => addTag("context", name)} closeOnPick />;
 }

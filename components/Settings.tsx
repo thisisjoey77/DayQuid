@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { UsernameField, blocksSubmit, useUsernameCheck } from "./UsernameField";
+import { themes } from "@/lib/themes";
 import { useDisplayPreferences } from "@/lib/displayPreferences";
 import { TagVisual, type TagAppearance } from "./TagVisual";
 
@@ -49,10 +50,29 @@ const appearances: { value: TagAppearance; title: string; description: string }[
 ];
 
 export function AppearanceSettings() {
-  const { appearance, setAppearance } = useDisplayPreferences();
+  const { appearance, setAppearance, theme, setTheme } = useDisplayPreferences();
   return (
     <section className="settings-section fade">
       <h2>Appearance</h2>
+      <fieldset className="settings-panel theme-panel">
+        <legend>Theme</legend>
+        <div className="theme-options">
+          {themes.map((option) => (
+            <label className="theme-choice" key={option.id}>
+              <span className="theme-preview" data-theme-preview={option.id} aria-hidden="true">
+                <span className="theme-preview-toolbar"><i /><i /><i /></span>
+                <span className="theme-preview-content"><i /><i /><i /></span>
+              </span>
+              <span className="appearance-choice-head">
+                <span className="appearance-choice-title">{option.name}</span>
+                <input type="radio" name="theme" checked={theme === option.id}
+                  onChange={() => setTheme(option.id)} aria-label={option.name} />
+              </span>
+              <span className="muted small">{option.description}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <fieldset className="settings-panel appearance-panel">
         <legend>Minimal calendar style</legend>
         <div className="appearance-options">
