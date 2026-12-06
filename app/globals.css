@@ -656,3 +656,30 @@ label input { color: var(--text); font-size: 14px; }
 @media (max-width: 440px) {
   .theme-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.inbox-entry-start:empty { display: none; }
+.inbox-entry-start { margin-bottom: 10px; }
+.inbox-trigger { white-space: nowrap; }
+.payment-inbox { width: min(720px, calc(100% - 24px)); }
+.inbox-upload { display: grid; gap: 6px; font-weight: 600; }
+.inbox-upload input { width: 100%; min-height: 44px; height: auto; font-weight: normal; }
+.inbox-batch, .inbox-actions, .inbox-labels { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.inbox-batch { margin-top: 18px; }
+.inbox-batch strong { flex: 1 1 auto; }
+.inbox-payments { padding: 0; margin: 12px 0; list-style: none; border-top: 1px solid var(--line); }
+.inbox-payments > li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.inbox-payment-heading { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 42px; cursor: pointer; }
+.inbox-payment-heading input { margin: 0; width: 18px; height: 18px; }
+.inbox-payment-heading span { overflow-wrap: anywhere; }
+.inbox-payment-heading small { display: block; }
+.inbox-labels { margin: 6px 0 0 32px; }
+.inbox-labels .tsel { min-width: 110px; }
+.inbox-labels details[open] { flex-basis: 100%; }
+.inbox-labels summary { cursor: pointer; padding: 8px 4px; }
+.inbox-match { margin: 6px 0 6px 32px; color: var(--muted); overflow-wrap: anywhere; }
+.inbox-actions { justify-content: space-between; margin-top: 14px; }
+.payment-inbox .btn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 640px) {
+  .payment-inbox .btn, .payment-inbox .tsel-btn { min-height: 44px; }
+  .inbox-labels details { width: 100%; }
+}

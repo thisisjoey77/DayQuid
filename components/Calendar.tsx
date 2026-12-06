@@ -12,6 +12,7 @@ import { EntryForm, EntryRow } from "./Entries";
 import { MonthView, WeekView } from "./Views";
 import { Summary } from "./Summary";
 import { ExportMonth } from "./ExportMonth";
+import { PaymentInboxButton } from "./PaymentInbox";
 import { useDisplayPreferences } from "@/lib/displayPreferences";
 
 export function GoToToday({ view }: { view: CalView }) {
@@ -100,6 +101,7 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
         </div>
       </div>
 
+      <div className="inbox-entry-start"><PaymentInboxButton /></div>
       <EntryForm defaultDate={entryDate} />
 
       <div className="cols">

@@ -130,3 +130,20 @@ See [the architecture map](docs/architecture.md) for file ownership and a
 payment traced from the UI to MariaDB, [the backend contract](docs/backend.md)
 for API routes and schema inspection, and [DEPLOYMENT.md](DEPLOYMENT.md) for
 deployment and data-migration notes.
+
+## Payment Inbox beta
+
+Set `NEXT_PUBLIC_PAYMENT_INBOX_BETA=all` for local development or a Vercel
+preview connected to staging. For a production pilot, set it to a comma-separated
+list of DayQuid account IDs and redeploy. Omit the variable to hide the inbox.
+The setting controls UI visibility and is embedded in the frontend build.
+
+Use **Import CSV** on the calendar with a Chase credit card activity CSV.
+The preview reads up to 500 transaction rows locally and includes only purchases
+with a negative amount and type `Sale`. Review and approve the selected
+payments. **Undo last import** is available on the same calendar page until
+you navigate away or reload. Undo keeps any imported payments edited after
+approval and any payee labels created during the import.
+
+Point the Vercel preview at a staging API and Firebase project before testing
+saves. Refer to the [deployment runbook](DEPLOYMENT.md) for the staging save check.
