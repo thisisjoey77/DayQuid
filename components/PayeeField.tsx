@@ -25,7 +25,8 @@ export function PayeeField({ value, onChange }: {
   const selected = specific.find((tag) => tag.id === value.id);
   const query = value.text.trim().toLowerCase();
   const matches = ranked.filter((tag) => tag.name.toLowerCase().includes(query));
-  const canCreate = !!query && !matches.some((tag) => tag.name.trim().toLowerCase() === query) && specific.length < 500;
+  const archivedMatch = specific.some((tag) => tag.archived && tag.name.trim().toLowerCase() === query);
+  const canCreate = !archivedMatch && !!query && !matches.some((tag) => tag.name.trim().toLowerCase() === query) && specific.length < 500;
   const count = matches.length + Number(canCreate);
   function pick(index: number) {
     const existing = matches[index];
@@ -68,6 +69,7 @@ export function PayeeField({ value, onChange }: {
               <small>{tag.id.slice(-8)}</small>}
           </button>
         ))}
+        {archivedMatch && !matches.length && <span className="tsel-opt">Restore this payee in Organize to use it again.</span>}
         {canCreate && <button type="button" role="option" tabIndex={-1} id={`${listId}-${matches.length}`}
           className={"tsel-opt" + (active === matches.length ? " on" : "")} aria-selected={active === matches.length}
           onMouseDown={(event) => event.preventDefault()} onClick={() => pick(matches.length)}>Use “{value.text.trim()}”</button>}

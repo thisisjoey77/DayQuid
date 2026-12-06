@@ -2,9 +2,11 @@
 
 Proposed rollout, December 5, 2026. The first user-facing milestone is being able to record a payment to a new payee directly from the calendar. An existing user should be able to open the release and recognize every label, color, transaction and total before trying any new feature. [Original design discussion](https://chatgpt.com/c/6b148103-3378-83e9-b5be-b390696d7e17)
 
-## First release status
+## Implementation status
 
-The local checkout implements revision-checked saves, read-only initialization for remote ledgers, verified legacy imports, conflict recovery, and inline payees on payments and subscriptions. The release uses the original label fields. New payees use the existing neutral color pair. Independent accent visibility, the category hierarchy and saved views belong to subsequent releases. Pilot this build with an existing account before advancing the document format. [Production steps and staging checks](../DEPLOYMENT.md)
+Phases 2 and 3 are implemented locally for the v3 API. Organize is available at the existing tags bookmark. Users can nest categories, pin payees, archive labels and review individual payment and subscription changes. Undo is available on the same organization page until the next ledger edit. Subscription reclassification covers its full plan history.
+
+Calendar views can filter by category, payee and tag together, choose a starting summary grouping and choose the color source for the minimal calendar. Named views are stored per account on the current browser. Custom transaction properties and workspace presets remain feedback-driven follow-ups. [Release sequence](../DEPLOYMENT.md)
 
 ## Product decisions
 

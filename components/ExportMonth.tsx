@@ -1,5 +1,6 @@
 "use client";
 
+import { useCalendarView } from "./CalendarViews";
 import { useState } from "react";
 import { fmt, MONTHS } from "@/lib/date";
 import { useLedger } from "@/lib/store";
@@ -22,7 +23,8 @@ const dateValue = (value: string) => {
 };
 
 export function ExportMonth({ month }: { month: string }) {
-  const { general, specific, context, entries } = useLedger();
+  const { general, specific, context } = useLedger();
+  const { entries } = useCalendarView();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -57,7 +59,7 @@ export function ExportMonth({ month }: { month: string }) {
         { header: "Amount", key: "amount", width: 16 },
         { header: "Category", key: "general", width: 25 },
         { header: "Payee", key: "specific", width: 30 },
-        { header: "Context tags", key: "context", width: 30 },
+        { header: "Tags", key: "context", width: 30 },
         { header: "Note / caption", key: "note", width: 48 },
       ];
       payments.mergeCells("A1:F1");
@@ -74,7 +76,7 @@ export function ExportMonth({ month }: { month: string }) {
       payments.getRow(2).height = 28;
 
       const headerRow = payments.getRow(5);
-      headerRow.values = ["Date", "Amount", "Category", "Payee", "Context tags", "Note / caption"];
+      headerRow.values = ["Date", "Amount", "Category", "Payee", "Tags", "Note / caption"];
       headerRow.height = 28;
       headerRow.eachCell((cell) => {
         cell.fill = fill(colors.navy);

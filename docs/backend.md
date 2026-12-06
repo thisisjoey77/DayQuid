@@ -21,7 +21,7 @@ For a separate development API, use the Python setup in [README.md](../README.md
 | GET / PATCH `/me` | `me`, `update_me` | Reads the public profile or updates supplied username, email, first name, or last name. |
 | POST `/me/password` | `change_password` | Verifies the current password and stores a new hash (204). |
 | DELETE `/me` | `delete_me` | Verifies the password and deletes the user row (204). MariaDB cascades the deletion to that user’s calendars and each calendar’s document, relational entries, and tags. |
-| GET / PUT `/me/calendar/v2` | `get_calendar_snapshot`, `save_calendar_snapshot` | GET returns `{ version: 2, revision, data }`. An absent row returns revision 0 and null data. PUT accepts all five arrays plus the expected revision in the same envelope. It returns the accepted document and incremented revision. A competing insert or stale update returns 409. |
+| GET / PUT `/me/calendar/v3` | `get_calendar_snapshot`, `save_calendar_snapshot` | GET returns `{ version: 3, revision, data }`. An absent row returns revision 0 and null data. PUT accepts all five arrays plus the expected revision in the same envelope. It returns the accepted document and incremented revision. A competing insert or stale update returns 409. |
 | GET / PUT `/me/calendar` | `get_calendar_data`, `outdated_calendar_writer` | The old GET remains available. Authenticated old PUTs return 428 before writing. |
 
 ## Lightsail schema
@@ -64,3 +64,5 @@ SHOW CREATE TABLE `calendar_documents`\G
 SHOW CREATE TABLE `entries`\G
 SHOW CREATE TABLE `tags`\G
 ```
+
+Calendar API v3 reads v2 documents with optional tag metadata omitted. Categories can reference a root through `parent`. Archived definitions still resolve historical IDs. An absent `accent` retains the legacy calendar treatment. The server refuses v2 GETs and PUTs with 428. Saved view settings live in per-account browser storage.

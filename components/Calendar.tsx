@@ -3,7 +3,8 @@
 import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLedger } from "@/lib/store";
+import { ViewControls, useCalendarView } from "./CalendarViews";
+import type { Entry } from "@/lib/store";
 import { DOW, MONTHS, addDays, fmt, money, parse, shortDate, startOfWeek } from "@/lib/date";
 import { cursorFromParam, dayPath, pathFor, stepDate, type CalView } from "@/lib/routes";
 import { subscriptionChargesInRange } from "@/lib/subscriptions";
@@ -28,7 +29,7 @@ export function CalendarRoute({ view, param }: { view: CalView; param: string })
 }
 
 function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
-  const { entries, subscriptions } = useLedger();
+  const { entries, subscriptions } = useCalendarView();
   const { compact, setCompact, appearance } = useDisplayPreferences();
   const router = useRouter();
   const cur = parse(cursor);
@@ -103,11 +104,12 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
         </div>
       </div>
 
+      <ViewControls />
       <EntryForm defaultDate={entryDate} />
 
       <div className="cols">
         <section className="main fade" key={view + cursor}>
-          {view === "day" && <DayList date={cursor} />}
+          {view === "day" && <DayList list={inRange} />}
           {view === "week" && <WeekView start={startOfWeek(cur)} onOpen={(d) => router.push(dayPath(d))} compact={compact} appearance={appearance} />}
           {view === "month" && <MonthView cursor={cur} onOpen={(d) => router.push(dayPath(d))} compact={compact} appearance={appearance} />}
         </section>
@@ -119,9 +121,7 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
   );
 }
 
-function DayList({ date }: { date: string }) {
-  const { entries } = useLedger();
-  const list = entries.filter((e) => e.date === date);
+function DayList({ list }: { list: Entry[] }) {
   if (!list.length) return <p className="empty">No spending recorded for this day.</p>;
   return (
     <div className="list">

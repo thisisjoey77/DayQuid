@@ -31,7 +31,7 @@ const data = {
     plans: [{ id: "plan", startsOn: "2026-01-01", amount: 10, cadence: "monthly" }],
   }],
 };
-const snap = (data, revision) => ({ version: 2, revision, data });
+const snap = (data, revision) => ({ version: 3, revision, data });
 const key = "account-site:v1:1";
 
 test("a legacy API, a missing version, or an incomplete remote document blocks writes", async () => {
@@ -47,7 +47,7 @@ test("a remote document, including an intentionally empty one, takes priority ov
   const storage = new Map([[key, JSON.stringify(data)]]);
   const empty = { general: [], specific: [], context: [], entries: [], subscriptions: [] };
   const session = openSession(async (url, opts) => {
-    assert.equal(url, "/me/calendar/v2");
+    assert.equal(url, "/me/calendar/v3");
     assert.equal(opts.method, undefined);
     return snap(empty, 1);
   }, storage);

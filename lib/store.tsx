@@ -12,9 +12,10 @@ import {
 } from "react";
 import { CalendarConflict, calendarSession } from "./repository";
 
+import { categoryLabels } from "./organization";
 import { resolvePayee, type PayeeChoice } from "./payees";
 
-export type Tag = { id: string; name: string; color: string; bg: string };
+export type Tag = { id: string; name: string; color: string; bg: string; parent?: string; pinned?: boolean; archived?: boolean; accent?: boolean };
 export type Entry = {
   id: string;
   date: string;
@@ -82,9 +83,9 @@ type Ctx = {
   addEntry: (e: Omit<Entry, "id">, payee?: PayeeChoice) => void;
   updateEntry: (id: string, e: Omit<Entry, "id">, payee?: PayeeChoice) => void;
   removeEntry: (id: string) => void;
-  addTag: (kind: Kind, name: string) => void;
+  applyReview: (before: Data, after: Data) => boolean;
+  addTag: (kind: Kind, name: string) => string;
   updateTag: (kind: Kind, id: string, patch: Partial<Tag>) => void;
-  removeTag: (kind: Kind, id: string, replacementId?: string) => void;
   addSubscription: (subscription: Omit<Subscription, "id" | "plans"> & { plans: Omit<SubscriptionPlan, "id">[] }, payee?: PayeeChoice) => void;
   updateSubscription: (id: string, patch: Partial<Pick<Subscription, "general" | "specific" | "context" | "endsOn">>, payee?: PayeeChoice) => void;
   addSubscriptionPlan: (subscriptionId: string, plan: Omit<SubscriptionPlan, "id">) => void;
@@ -178,10 +179,12 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
     return () => window.removeEventListener("beforeunload", protectDraft);
   }, [data, ready]);
 
-  const tag = useCallback(
-    (kind: Kind, id: string) => data[kind].find((t) => t.id === id),
-    [data],
-  );
+  const general = useMemo(() => categoryLabels(data.general), [data.general]);
+  const tagIndex = useMemo(() => {
+    const index = (tags: Tag[]) => new Map(tags.map((item) => [item.id, item]));
+    return { general: index(general), specific: index(data.specific), context: index(data.context) };
+  }, [general, data.specific, data.context]);
+  const tag = useCallback((kind: Kind, id: string) => tagIndex[kind].get(id), [tagIndex]);
 
   const value = useMemo<Ctx>(
     () => ({
@@ -192,7 +195,7 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
       saveError,
       retryLoad: () => setLoadAttempt((n) => n + 1),
       retrySave: () => setSaveAttempt((n) => n + 1),
-      general: data.general,
+      general,
       specific: data.specific,
       context: data.context,
       entries: data.entries,
@@ -207,34 +210,21 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
         })),
       removeEntry: (id) =>
         setData((d) => ({ ...d, entries: d.entries.filter((x) => x.id !== id) })),
-      addTag: (kind, name) =>
-        setData((d) => ({
-          ...d,
-          [kind]: [...d[kind], { id: uid(), name, color: "#111111", bg: "#ececea" }],
-        })),
+      applyReview: (before, after) => {
+        if (conflict || currentData.current !== before) return false;
+        setData(after);
+        return true;
+      },
+      addTag: (kind, name) => {
+        const id = uid();
+        if (!name.trim() || [...name.trim()].length > 50 || currentData.current[kind].length >= 500) return "";
+        setData((d) => ({ ...d, [kind]: [...d[kind], { id, name: name.trim(), color: "#111111", bg: "#ececea" }] }));
+        return id;
+      },
       updateTag: (kind, id, patch) =>
         setData((d) => ({
           ...d,
           [kind]: d[kind].map((t) => (t.id === id ? { ...t, ...patch } : t)),
-        })),
-      removeTag: (kind, id, replacementId = "") =>
-        setData((d) => ({
-          ...d,
-          [kind]: d[kind].filter((t) => t.id !== id),
-          entries: d.entries.map((e) =>
-            kind === "context"
-              ? { ...e, context: e.context.includes(id)
-                  ? [...new Set(e.context.flatMap((tagId) => tagId === id ? (replacementId ? [replacementId] : []) : [tagId]))]
-                  : e.context }
-              : e[kind] === id ? { ...e, [kind]: replacementId } : e,
-          ),
-          subscriptions: d.subscriptions.map((subscription) =>
-            kind === "context"
-              ? { ...subscription, context: subscription.context.includes(id)
-                  ? [...new Set(subscription.context.flatMap((tagId) => tagId === id ? (replacementId ? [replacementId] : []) : [tagId]))]
-                  : subscription.context }
-              : subscription[kind] === id ? { ...subscription, [kind]: replacementId } : subscription,
-          ),
         })),
       addSubscription: (subscription, payee) =>
         withPayee(payee, subscription.specific, (d, specific) => ({
@@ -277,7 +267,7 @@ export function LedgerProvider({ children, userId, token }: { children: ReactNod
           subscriptions: d.subscriptions.filter((subscription) => subscription.id !== id),
         })),
     }),
-    [data, ready, loadError, saveError, conflict, tag, withPayee, setData],
+    [data, ready, loadError, saveError, conflict, general, tag, withPayee, setData],
   );
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;

@@ -378,3 +378,12 @@ label input { color: var(--text); font-size: 14px; }
 .payee-field .tsel-menu:empty { display: none; }
 .payee-field small { margin-left: .5rem; color: var(--muted); }
 .payee-suggestions { flex-basis: 100%; display: flex; align-items: center; gap: .75rem; }
+.tl-row { flex-wrap: wrap; }
+.organize-actions, .view-controls { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.organize-actions { flex-basis: 100%; }
+.review-uses { max-height: 32vh; overflow-y: auto; margin: 1rem 0; }
+.review-uses label { display: block; }
+.tag-dialog { max-height: 90vh; overflow-y: auto; }
+.view-controls { margin: .6rem 0; }
+dialog.tag-dialog { margin: auto; color: var(--text); }
+dialog.tag-dialog::backdrop { background: rgb(0 0 0 / 35%); }

@@ -2,12 +2,15 @@
 
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-export function SlidingTabs({ label, items }: {
+export function SlidingTabs({ label, items, current, onSelect }: {
+  current?: number;
+  onSelect?: (index: number) => void;
   label: string;
   items: { id: string; label: string; content: ReactNode }[];
 }) {
   const prefix = useId();
-  const [selected, setSelected] = useState(0);
+  const [localSelection, setSelected] = useState(0);
+  const selected = current ?? localSelection;
   const [direction, setDirection] = useState<"next" | "previous">("next");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -15,6 +18,7 @@ export function SlidingTabs({ label, items }: {
     if (index === selected) return;
     setDirection(index > selected ? "next" : "previous");
     setSelected(index);
+    onSelect?.(index);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {

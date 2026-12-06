@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { LedgerProvider, useLedger } from "@/lib/store";
 import { AuthForm } from "./AuthForm";
+import { CalendarViewProvider } from "./CalendarViews";
 import { Header } from "./Header";
 import { DisplayPreferences } from "@/lib/displayPreferences";
 
@@ -59,7 +60,7 @@ function Content({ children }: { children: ReactNode }) {
             </> : <button className="link" onClick={retrySave}>Retry</button>}
           </div>
         )}
-        {children}
+        <CalendarViewProvider>{children}</CalendarViewProvider>
       </DisplayPreferences>
     </div>
   );

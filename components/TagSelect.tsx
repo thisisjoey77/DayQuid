@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Tag } from "@/lib/store";
+import { useLedger, type Tag } from "@/lib/store";
 import { Chip } from "./Chip";
 
 export function TagSelect({
@@ -60,7 +60,7 @@ export function TagSelect({
           <button type="button" role="option" className="tsel-opt" onClick={() => pick("")}>
             <span className="muted">None</span>
           </button>
-          {tags.map((t) => (
+          {tags.filter((t) => !t.archived || t.id === value).map((t) => (
             <button
               type="button"
               key={t.id}
@@ -87,14 +87,22 @@ export function ContextSelect({
   onChange: (ids: string[]) => void;
   tags: Tag[];
 }) {
+  const [name, setName] = useState("");
+  const { addTag } = useLedger();
+  function create() {
+    const id = addTag("context", name);
+    if (id) { onChange([...value, id]); setName(""); }
+  }
   return (
     <details className="tsel context-select">
       <summary className="tsel-btn">
-        <span>{value.length ? `Context (${value.length})` : "Context (optional)"}</span>
+        <span>{value.length ? `Tags (${value.length})` : "Tags (optional)"}</span>
       </summary>
       <div className="tsel-menu">
-        {!tags.length && <span className="tsel-opt muted">Add context tags on the Tags page</span>}
-        {tags.map((tag) => (
+        <input aria-label="New tag name" placeholder="New tag" maxLength={50} value={name} onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); create(); } }} />
+        <button type="button" disabled={!name.trim() || tags.length >= 500} onClick={create}>Create tag</button>
+        {tags.filter((tag) => !tag.archived || value.includes(tag.id)).map((tag) => (
           <label key={tag.id} className="tsel-opt context-option">
             <input
               type="checkbox"

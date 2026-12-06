@@ -2,8 +2,8 @@ import { api } from "./api";
 import { migrateData } from "./migrate";
 import type { Data } from "./store";
 
-const endpoint = "/me/calendar/v2";
-type Snapshot = { version: 2; revision: number; data: Data | null };
+const endpoint = "/me/calendar/v3";
+type Snapshot = { version: 3; revision: number; data: Data | null };
 
 export class CalendarConflict extends Error {
   constructor(public latest: Data | null) {
@@ -23,7 +23,7 @@ function sameDocument(a: unknown, b: unknown): boolean {
 }
 
 function checkSnapshot(snapshot: Snapshot): Snapshot {
-  if (snapshot?.version !== 2 || !Number.isSafeInteger(snapshot.revision) || snapshot.revision < 0 ||
+  if (snapshot?.version !== 3 || !Number.isSafeInteger(snapshot.revision) || snapshot.revision < 0 ||
       (snapshot.revision === 0) !== (snapshot.data === null)) {
     throw new Error("The API did not confirm support for versioned calendar saves.");
   }
@@ -67,7 +67,7 @@ export function calendarSession(userId: string, token: string) {
     pending = data;
     try {
       const saved = checkSnapshot(await api<Snapshot>(endpoint, {
-        method: "PUT", token, body: { version: 2, revision, data },
+        method: "PUT", token, body: { version: 3, revision, data },
       }));
       if (saved.revision !== revision + 1 || !sameDocument(saved.data, data)) {
         throw new Error("The API did not confirm the complete calendar.");

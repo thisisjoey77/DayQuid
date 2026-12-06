@@ -1,6 +1,9 @@
-# Release the versioned calendar and inline payees
+# Release Organize and saved calendar views
 
-This release introduces `GET` and `PUT /me/calendar/v2`, a revision on each calendar document, and a payee picker that writes the existing `specific` IDs. Existing category, payee and context definitions keep their IDs and colors. The frontend and API deploy separately. Production uses the Python module imported by Uvicorn on Lightsail. The local [server.py](server.py) is Git-ignored and must be transferred separately.
+This release uses calendar API v3. Transfer the updated local [server.py](server.py) to the Lightsail module Uvicorn actually imports. The backend file is Git-ignored. Both v2 routes return 428 after the API switch, so coordinate the frontend deployment and have users refresh. Give anyone with pending edits time to save before switching.
+
+**Upgrading from v2:** the existing revision column is sufficient. Verify it with the schema check in step 1, take and validate a fresh backup as in step 2, then go directly to step 4. The v3 API reads existing documents on demand. It stores optional parent, pin, archive and accent settings in the existing JSON column when users edit. Named views are browser preferences scoped to the signed-in account. If the revision column is missing, also complete step 3.
+
 
 ## 1. Prepare on Lightsail
 
@@ -121,12 +124,14 @@ Run the repeatable API check from the project folder against your **staging** AP
 python3 tests/verify_calendar_api.py https://YOUR-STAGING-API
 ```
 
-A successful health check only confirms that the process started. Sign in with a pilot account on the new frontend, built with the correct `NEXT_PUBLIC_API_URL`. In the browser network panel, verify that `GET /me/calendar/v2` returns version 2 and a revision. An ordinary view must issue zero calendar PUTs. Users with an old tab need to refresh after the frontend release. The service rejects every authenticated unversioned PUT with 428, including autosaves from long-lived tabs.
+A successful health check only confirms that the process started. Sign in with a pilot account on the new frontend, built with the correct `NEXT_PUBLIC_API_URL`. In the browser network panel, verify that `GET /me/calendar/v3` returns version 3 and a revision. An ordinary view must issue zero calendar PUTs. Users with an old tab need to refresh after the frontend release. The service rejects every authenticated unversioned PUT with 428, including autosaves from long-lived tabs.
 
 1. Open the same pilot calendar in two tabs. In the first, add an amount with a new payee. Wait for a successful PUT, reload and check the payment, payee total and monthly Excel row.
 2. In the second tab, make an edit. Expect 409 and an offer to download both versions. Verify that the first tab's payment survives and that the download contains the second tab's draft. Use the saved calendar to resume editing.
 3. On a pilot ledger with existing data, check custom colors, generic payees such as Restaurant, multiple context tags, monthly totals and subscription plan history. Edit one note and compare again after reload.
 4. Before broad release, try a cash purchase, a new café and a repeat payee with an actual user. Confirm they can complete each from the calendar and observe whether they find the suggested categories helpful.
+
+5. On the pilot account, nest a category, confirm that its parent includes both direct and child spending, then preview a payee cleanup. Apply a subset and check undo before making another edit. Save a filtered calendar view and confirm its summary and export after a reload.
 
 ## Recovery
 

@@ -40,7 +40,7 @@ export function Header() {
             {v.label}
           </Link>
         ))}
-        <Link href="/tags" className={"tab" + (seg === "tags" ? " on" : "")}>Tags</Link>
+        <Link href="/tags" className={"tab" + (seg === "tags" ? " on" : "")}>Organize</Link>
         <Link href="/subscriptions" className={"tab" + (seg === "subscriptions" ? " on" : "")}>Subscriptions</Link>
       </nav>
       <ProfileMenu />

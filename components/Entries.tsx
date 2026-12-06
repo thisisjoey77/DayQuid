@@ -65,7 +65,7 @@ export function EntryForm({
   const payeeId = payee.id || (matchingPayees.length === 1 ? matchingPayees[0].id : "");
   const recentCategories = new Set(entries.filter((entry) => payeeId && entry.specific === payeeId)
     .sort((a, b) => b.date.localeCompare(a.date)).map((entry) => entry.general));
-  const suggestions = [...recentCategories].map((id) => general.find((tag) => tag.id === id)).filter((tag) => !!tag).slice(0, 3);
+  const suggestions = [...recentCategories].map((id) => general.find((tag) => tag.id === id && !tag.archived)).filter((tag) => !!tag).slice(0, 3);
 
   return (
     <form className={"form" + (initial ? " editing" : "")} onSubmit={submit}>

@@ -1,33 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useLedger, type Kind } from "@/lib/store";
+import { useMemo, useState } from "react";
+import { useLedger, type Data, type Kind } from "@/lib/store";
 import { Chip } from "./Chip";
+import { ReviewLabels } from "./ReviewLabels";
 import { SlidingTabs } from "./SlidingTabs";
 
 function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: string }) {
-  const { general, specific, context, entries, subscriptions, addTag, updateTag, removeTag } = useLedger();
-  const tags = kind === "general" ? general : kind === "specific" ? specific : context;
+  const { draft, general, addTag, updateTag, applyReview } = useLedger();
+  const tags = draft[kind];
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
-  const [replacementId, setReplacementId] = useState("");
-  const pendingTag = tags.find((tag) => tag.id === pendingDelete);
-  const affectedCount = entries.filter((entry) => kind === "context"
-    ? pendingDelete !== null && entry.context.includes(pendingDelete)
-    : entry[kind] === pendingDelete).length;
-  const affectedSubscriptions = subscriptions.filter((subscription) => kind === "context"
-    ? pendingDelete !== null && subscription.context.includes(pendingDelete)
-    : subscription[kind] === pendingDelete).length;
-
-  useEffect(() => {
-    if (!pendingDelete) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPendingDelete(null);
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [pendingDelete]);
+  const [review, setReview] = useState<{ before: Data; id: string } | null>(null);
+  const [undo, setUndo] = useState<{ before: Data; after: Data } | null>(null);
+  const usage = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of [...draft.entries, ...draft.subscriptions]) {
+      for (const id of kind === "context" ? new Set(row.context) : [row[kind]]) {
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [draft, kind]);
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,32 +68,35 @@ function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: strin
           <input
             className="col"
             type="color"
-            value={t.color}
+            disabled={!!t.parent}
+            value={t.parent ? general.find((g) => g.id === t.id)?.color : t.color}
             onChange={(e) => updateTag(kind, t.id, { color: e.target.value })}
             aria-label="Font color"
           />
           <input
             className="col"
             type="color"
-            value={t.bg}
+            disabled={!!t.parent}
+            value={t.parent ? general.find((g) => g.id === t.id)?.bg : t.bg}
             onChange={(e) => updateTag(kind, t.id, { bg: e.target.value })}
             aria-label="Background color"
           />
-          <span className="col-preview"><Chip tag={t} /></span>
-          <span className="col-x">
-            <button
-              type="button"
-              className="link remove-tag"
-              tabIndex={editing ? 0 : -1}
-              aria-hidden={!editing}
-              onClick={() => {
-                setReplacementId("");
-                setPendingDelete(t.id);
-              }}
-            >
-              Remove
-            </button>
-          </span>
+          <span className="col-preview"><Chip tag={t.parent ? general.find((g) => g.id === t.id) : t} /></span>
+          <small>{usage.get(t.id) ?? 0} uses{t.archived && " · Archived"}</small>
+          {editing && <div className="organize-actions">
+            {kind === "general" && !tags.some((child) => child.parent === t.id) && <label>Parent
+              <select aria-label="Parent" value={t.parent ?? ""} onChange={(e) => updateTag(kind,t.id,{ parent:e.target.value })}>
+                <option value="">Top level</option>{tags.filter((root) => root.id !== t.id && !root.parent && !root.archived)
+                  .map((root) => <option key={root.id} value={root.id}>{root.name}</option>)}</select></label>}
+            {kind === "specific" && <>
+              <label><input type="checkbox" checked={!!t.pinned} onChange={(e) => updateTag(kind,t.id,{pinned:e.target.checked})} /> Pin</label>
+              <label><input type="checkbox" checked={t.accent !== false} onChange={(e) => updateTag(kind,t.id,{accent:e.target.checked})} /> Calendar accent</label>
+            </>}
+            <button type="button" disabled={kind === "general" && tags.some((child) => child.parent === t.id)}
+              onClick={() => updateTag(kind,t.id,{ archived:!t.archived })}>{t.archived ? "Restore" : "Archive"}</button>
+            <button type="button" disabled={kind === "general" && tags.some((child) => child.parent === t.id)}
+              onClick={() => setReview({ before:draft, id:t.id })}>Review uses</button>
+          </div>}
         </div>
       ))}
       <form className="tl-add" onSubmit={add}>
@@ -113,58 +110,9 @@ function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: strin
         <button className="btn primary" type="submit" disabled={tags.length >= 500}>Add</button>
         {tags.length >= 500 && <small className="muted">This list has reached its limit of 500.</small>}
       </form>
-      {pendingTag && (
-        <div
-          className="tag-dialog-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setPendingDelete(null);
-          }}
-        >
-          <section
-            className="tag-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="tag-delete-title"
-            aria-describedby="tag-delete-description"
-          >
-            <h2 id="tag-delete-title">Remove {pendingTag.name}?</h2>
-            <p id="tag-delete-description" className="muted">
-              {affectedCount === 1
-                ? "1 expenditure uses this tag."
-                : `${affectedCount} expenditures use this tag.`}{" "}
-              {affectedSubscriptions === 1
-                ? "1 subscription uses it."
-                : `${affectedSubscriptions} subscriptions use it.`} Choose where to move them.
-            </p>
-            <label>
-              Move uses to
-              <select
-                autoFocus
-                value={replacementId}
-                onChange={(event) => setReplacementId(event.target.value)}
-              >
-                <option value="">Unassigned</option>
-                {tags.filter((tag) => tag.id !== pendingTag.id).map((tag) => (
-                  <option key={tag.id} value={tag.id}>{tag.name}</option>
-                ))}
-              </select>
-            </label>
-            <div className="tag-dialog-actions">
-              <button className="btn" type="button" onClick={() => setPendingDelete(null)}>Cancel</button>
-              <button
-                className="btn danger"
-                type="button"
-                onClick={() => {
-                  removeTag(kind, pendingTag.id, replacementId);
-                  setPendingDelete(null);
-                }}
-              >
-                Apply
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      {review && <ReviewLabels before={review.before} source={review.id} kind={kind} close={() => setReview(null)}
+        applied={(after) => { setUndo({ before: review.before, after }); setReview(null); }} />}
+      {undo?.after === draft && <button onClick={() => { if (undo && applyReview(undo.after,{ ...undo.before })) setUndo(null); }}>Undo label changes</button>}
     </section>
   );
 }
@@ -173,7 +121,7 @@ export function TagManager() {
   const sections: { kind: Kind; title: string; hint: string }[] = [
     { kind: "general", title: "Categories", hint: "Broad categories shown in totals and summaries, such as Food or Transportation." },
     { kind: "specific", title: "Payees", hint: "Who you paid, such as a store or service." },
-    { kind: "context", title: "Context tags", hint: "Optional labels such as Date, Gift, or Travel. A payment can have several." },
+    { kind: "context", title: "Tags", hint: "Optional labels such as Date, Gift, or Travel. A payment can have several." },
   ];
   return (
     <div className="tags-page">
