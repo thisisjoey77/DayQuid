@@ -59,9 +59,9 @@ export function AppearanceSettings() {
   return (
     <section className="settings-section fade">
       <h2>Appearance</h2>
-      <fieldset className="settings-panel theme-panel">
-        <legend>Theme</legend>
-        <div className="theme-options">
+      <section className="settings-panel theme-panel" aria-labelledby="theme-heading">
+        <h3 id="theme-heading">Theme</h3>
+        <div className="theme-options" role="radiogroup" aria-labelledby="theme-heading">
           {themes.map((option) => (
             <label className="theme-choice" key={option.id}>
               <span className="theme-preview" data-theme-preview={option.id} aria-hidden="true">
@@ -83,10 +83,10 @@ export function AppearanceSettings() {
             Animate theme background
           </label>
         )}
-      </fieldset>
-      <fieldset className="settings-panel appearance-panel">
-        <legend>Minimal calendar style</legend>
-        <div className="appearance-options">
+      </section>
+      <section className="settings-panel appearance-panel" aria-labelledby="calendar-style-heading">
+        <h3 id="calendar-style-heading">Minimal calendar style</h3>
+        <div className="appearance-options" role="radiogroup" aria-labelledby="calendar-style-heading">
           {appearances.map(({ value, title, description }) => (
             <label className="appearance-choice" key={value}>
               <span className="appearance-choice-head">
@@ -99,7 +99,7 @@ export function AppearanceSettings() {
             </label>
           ))}
         </div>
-      </fieldset>
+      </section>
     </section>
   );
 }

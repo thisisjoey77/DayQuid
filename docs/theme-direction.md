@@ -4,6 +4,8 @@ Use the existing theme IDs and tokens in [themes.css](../app/themes.css) and the
 
 Keep the immersive background on the signed-in shell so it carries from the calendar into Organize, Subscriptions, and Settings. Use the same artwork in the Appearance preview. Define the shape of navigation tabs and controls on their base styles so hover, focus, and selected states follow the same silhouette. Check an inactive tab on hover and by keyboard on each theme.
 
+Keep Appearance headings inside the padded panel and associate each heading with its radio group. Test upward scrolling at the top of the page so the wallpaper stays below the navigation bar during overscroll.
+
 ## Y2K
 
 Use the industrial design of a portable MiniDisc player from around 2001 as the reference. Think translucent indigo polycarbonate with a real wall thickness, a machined aluminum jog wheel, soft specular highlights, and tight seams. The [original player-shell artwork](../public/y2k-player-shell.webp) sets the material and lighting direction. Its quiet center sits behind the calendar while the wheel and housing stay visible at the edges.

@@ -2,7 +2,12 @@
 @import "./immersive-themes.css";
 
 * { box-sizing: border-box; border-radius: 0 !important; }
-html { min-height: 100%; background: var(--canvas); color: var(--text); }
+html {
+  min-height: 100%;
+  background: var(--canvas);
+  color: var(--text);
+  overscroll-behavior-y: none;
+}
 body { margin: 0; }
 body { font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
 h1, h2 { margin: 0; font-weight: 600; }
@@ -367,12 +372,11 @@ label input { color: var(--text); font-size: 14px; }
   border-radius: 14px !important;
   background: var(--bg);
 }
-.settings-panel h3, .appearance-panel legend {
+.settings-panel h3 {
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 600;
 }
-.appearance-panel legend { margin: 0; padding-inline: 6px; }
 .settings-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
 .settings-form-single { grid-template-columns: minmax(0, 1fr); }
 .settings-form input { width: 100%; }
@@ -628,7 +632,6 @@ label input { color: var(--text); font-size: 14px; }
 }
 
 .theme-panel { margin-bottom: 16px; }
-.theme-panel legend { margin: 0; padding-inline: 6px; font-size: 14px; font-weight: 600; }
 .theme-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 10px; }
 .theme-choice {
   min-width: 0; padding: 8px; color: var(--text); cursor: pointer;
