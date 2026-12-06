@@ -6,11 +6,12 @@ import { Chip } from "./Chip";
 import { ReviewLabels } from "./ReviewLabels";
 import { SlidingTabs } from "./SlidingTabs";
 
-function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: string }) {
-  const { draft, general, addTag, updateTag, applyReview } = useLedger();
+function TagList({ kind, title, singular }: { kind: Kind; title: string; singular: string }) {
+  const { draft, tag, addTag, updateTag, applyReview } = useLedger();
   const tags = draft[kind];
   const [name, setName] = useState("");
-  const [editing, setEditing] = useState(false);
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState("");
   const [review, setReview] = useState<{ before: Data; id: string } | null>(null);
   const [undo, setUndo] = useState<{ before: Data; after: Data } | null>(null);
   const usage = useMemo(() => {
@@ -22,117 +23,113 @@ function TagList({ kind, title, hint }: { kind: Kind; title: string; hint: strin
     }
     return counts;
   }, [draft, kind]);
-
-  const add = (e: React.FormEvent) => {
-    e.preventDefault();
-    const n = name.trim();
-    if (!n || tags.length >= 500) return;
-    addTag(kind, n);
-    setName("");
-  };
+  const visible = tags.filter((item) => (tag(kind, item.id)?.name ?? item.name).toLowerCase().includes(query.trim().toLowerCase()));
+  const parents = kind === "general" ? tags.filter((item) => !item.parent && !item.archived) : [];
 
   return (
-    <section className={"tl" + (editing ? " editing" : "")}>
-      <div className="tl-title">
-        <h2>{title}</h2>
-        <button
-          type="button"
-          className={"icon-btn" + (editing ? " active" : "")}
-          onClick={() => setEditing((value) => !value)}
-          aria-label={editing ? `Finish editing ${title}` : `Edit ${title}`}
-          aria-pressed={editing}
-          title={editing ? "Finish editing" : "Edit tags"}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 11.8 11.5 3.3l1.2 1.2-8.5 8.5L2 13.5zM10.7 4.1l1.2-1.2a1.1 1.1 0 0 1 1.6 0l.6.6a1.1 1.1 0 0 1 0 1.6l-1.2 1.2" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
-          </svg>
-        </button>
+    <section className="organize-list" aria-label={title}>
+      <div className="organize-toolbar">
+        <input type="search" aria-label={`Search ${title.toLowerCase()}`} placeholder={`Search ${title.toLowerCase()}`}
+          value={query} onChange={(event) => setQuery(event.target.value)} />
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          const id = addTag(kind, name);
+          if (id) { setName(""); setQuery(""); setEditing(id); }
+        }}>
+          <input aria-label={`New ${singular} name`} placeholder={`New ${singular}`} maxLength={50}
+            value={name} onChange={(event) => setName(event.target.value)} />
+          <button className="btn primary" type="submit" disabled={!name.trim() || tags.length >= 500}>Add</button>
+        </form>
       </div>
-      <p className="muted small">{hint}</p>
-      <div className="tl-head">
-        <span className="grow">Name</span>
-        <span className="col">Font</span>
-        <span className="col">Background</span>
-        <span className="col-preview">Preview</span>
-        <span className="col-x" />
-      </div>
-      {tags.map((t) => (
-        <div key={t.id} className="tl-row">
-          <input
-            className="grow"
-            maxLength={50}
-            value={t.name}
-            onChange={(e) => updateTag(kind, t.id, { name: e.target.value })}
-            aria-label="Tag name"
-          />
-          <input
-            className="col"
-            type="color"
-            disabled={!!t.parent}
-            value={t.parent ? general.find((g) => g.id === t.id)?.color : t.color}
-            onChange={(e) => updateTag(kind, t.id, { color: e.target.value })}
-            aria-label="Font color"
-          />
-          <input
-            className="col"
-            type="color"
-            disabled={!!t.parent}
-            value={t.parent ? general.find((g) => g.id === t.id)?.bg : t.bg}
-            onChange={(e) => updateTag(kind, t.id, { bg: e.target.value })}
-            aria-label="Background color"
-          />
-          <span className="col-preview"><Chip tag={t.parent ? general.find((g) => g.id === t.id) : t} /></span>
-          <small>{usage.get(t.id) ?? 0} uses{t.archived && " · Archived"}</small>
-          {editing && <div className="organize-actions">
-            {kind === "general" && !tags.some((child) => child.parent === t.id) && <label>Parent
-              <select aria-label="Parent" value={t.parent ?? ""} onChange={(e) => updateTag(kind,t.id,{ parent:e.target.value })}>
-                <option value="">Top level</option>{tags.filter((root) => root.id !== t.id && !root.parent && !root.archived)
-                  .map((root) => <option key={root.id} value={root.id}>{root.name}</option>)}</select></label>}
-            {kind === "specific" && <>
-              <label><input type="checkbox" checked={!!t.pinned} onChange={(e) => updateTag(kind,t.id,{pinned:e.target.checked})} /> Pin</label>
-              <label><input type="checkbox" checked={t.accent !== false} onChange={(e) => updateTag(kind,t.id,{accent:e.target.checked})} /> Calendar accent</label>
-            </>}
-            <button type="button" disabled={kind === "general" && tags.some((child) => child.parent === t.id)}
-              onClick={() => updateTag(kind,t.id,{ archived:!t.archived })}>{t.archived ? "Restore" : "Archive"}</button>
-            <button type="button" disabled={kind === "general" && tags.some((child) => child.parent === t.id)}
-              onClick={() => setReview({ before:draft, id:t.id })}>Review uses</button>
-          </div>}
+      {tags.length >= 500 && <p className="muted small">This list has reached its limit of 500.</p>}
+      {undo?.after === draft && (
+        <div className="organize-notice" role="status">
+          <span>Label changes applied.</span>
+          <button type="button" className="btn" onClick={() => {
+            if (applyReview(undo.after, { ...undo.before })) setUndo(null);
+          }}>Undo</button>
         </div>
-      ))}
-      <form className="tl-add" onSubmit={add}>
-        <input
-          className="grow"
-          maxLength={50}
-          placeholder="New tag name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button className="btn primary" type="submit" disabled={tags.length >= 500}>Add</button>
-        {tags.length >= 500 && <small className="muted">This list has reached its limit of 500.</small>}
-      </form>
+      )}
+      <div className="organize-cards">
+        {visible.length === 0 && <p className="empty">{query ? "No matching labels." : `No ${title.toLowerCase()} yet.`}</p>}
+        {visible.map((item) => {
+          const display = tag(kind, item.id) ?? item;
+          const expanded = editing === item.id;
+          const hasChildren = kind === "general" && tags.some((child) => child.parent === item.id);
+          const count = usage.get(item.id) ?? 0;
+          return (
+            <article className="organize-card" key={item.id}>
+              <div className="organize-row">
+                <div className="organize-label">
+                  <Chip tag={display} />
+                  <span className="muted small">
+                    {count} {count === 1 ? "use" : "uses"}{item.pinned && " · Pinned"}{item.archived && " · Archived"}
+                  </span>
+                </div>
+                <button type="button" className="btn" aria-expanded={expanded} aria-label={`${expanded ? "Done editing" : "Edit"} ${display.name}`}
+                  onClick={() => setEditing(expanded ? "" : item.id)}>{expanded ? "Done" : "Edit"}</button>
+              </div>
+              {expanded && (
+                <div className="organize-editor">
+                  <div className="organize-fields">
+                    <label>Name<input maxLength={50} defaultValue={item.name}
+                      onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
+                      onBlur={(event) => {
+                        const name = event.currentTarget.value.trim() || item.name;
+                        event.currentTarget.value = name;
+                        if (name !== item.name) updateTag(kind, item.id, { name });
+                      }} /></label>
+                    {kind === "general" && !hasChildren && (
+                      <label>Parent category<select value={item.parent ?? ""} onChange={(event) => updateTag(kind, item.id, { parent: event.target.value })}>
+                        <option value="">Top level</option>
+                        {item.parent && !parents.some((parent) => parent.id === item.parent) && <option value={item.parent}>{tag(kind, item.parent)?.name ?? "Current parent"}</option>}
+                        {parents.filter((parent) => parent.id !== item.id).map((parent) => <option key={parent.id} value={parent.id}>{parent.name}</option>)}
+                      </select></label>
+                    )}
+                    <div className="organize-colors">
+                      <label>Text<input type="color" value={display.color} disabled={!!item.parent} onChange={(event) => updateTag(kind, item.id, { color: event.target.value })} /></label>
+                      <label>Fill<input type="color" value={display.bg} disabled={!!item.parent} onChange={(event) => updateTag(kind, item.id, { bg: event.target.value })} /></label>
+                    </div>
+                  </div>
+                  <div className="organize-actions">
+                    {kind === "specific" && <div className="organize-toggles">
+                      <label className="check-label"><input type="checkbox" checked={!!item.pinned}
+                        onChange={(event) => updateTag(kind, item.id, { pinned: event.target.checked })} /> Pin payee</label>
+                      <label className="check-label"><input type="checkbox" checked={item.accent !== false}
+                        onChange={(event) => updateTag(kind, item.id, { accent: event.target.checked })} /> Calendar accent</label>
+                    </div>}
+                    {!hasChildren && <div className="organize-buttons">
+                      <button type="button" className="btn" disabled={!!item.archived && !!item.parent && !!tag(kind, item.parent)?.archived}
+                        onClick={() => updateTag(kind, item.id, { archived: !item.archived })}>{item.archived ? "Restore" : "Archive"}</button>
+                      <button type="button" className="btn" onClick={() => setReview({ before: draft, id: item.id })}>Review uses</button>
+                    </div>}
+                  </div>
+                  {hasChildren && <p className="muted small">Move child categories to archive or replace this category.</p>}
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
       {review && <ReviewLabels before={review.before} source={review.id} kind={kind} close={() => setReview(null)}
         applied={(after) => { setUndo({ before: review.before, after }); setReview(null); }} />}
-      {undo?.after === draft && <button onClick={() => { if (undo && applyReview(undo.after,{ ...undo.before })) setUndo(null); }}>Undo label changes</button>}
     </section>
   );
 }
 
+const sections: { kind: Kind; title: string; singular: string }[] = [
+  { kind: "general", title: "Categories", singular: "category" },
+  { kind: "specific", title: "Payees", singular: "payee" },
+  { kind: "context", title: "Tags", singular: "tag" },
+];
+
 export function TagManager() {
-  const sections: { kind: Kind; title: string; hint: string }[] = [
-    { kind: "general", title: "Categories", hint: "Broad categories shown in totals and summaries, such as Food or Transportation." },
-    { kind: "specific", title: "Payees", hint: "Who you paid, such as a store or service." },
-    { kind: "context", title: "Tags", hint: "Optional labels such as Date, Gift, or Travel. A payment can have several." },
-  ];
   return (
-    <div className="tags-page">
-      <SlidingTabs
-        label="Choose tags to edit"
-        items={sections.map((section) => ({
-          id: section.kind,
-          label: section.title,
-          content: <TagList {...section} />,
-        }))}
-      />
+    <div className="tags-page organize-page">
+      <h1>Organize</h1>
+      <SlidingTabs label="Organize labels" items={sections.map((section) => ({
+        id: section.kind, label: section.title, content: <TagList {...section} />,
+      }))} />
     </div>
   );
 }

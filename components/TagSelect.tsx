@@ -97,13 +97,14 @@ export function ContextSelect({
     <details className="tsel context-select">
       <summary className="tsel-btn">
         <span>{value.length ? `Tags (${value.length})` : "Tags (optional)"}</span>
+        <span className="view-chevron" aria-hidden="true" />
       </summary>
       <div className="tsel-menu">
-        <input aria-label="New tag name" placeholder="New tag" maxLength={50} value={name} onChange={(e) => setName(e.target.value)}
+        <div className="inline-tag-create"><input aria-label="New tag name" placeholder="New tag" maxLength={50} value={name} onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); create(); } }} />
-        <button type="button" disabled={!name.trim() || tags.length >= 500} onClick={create}>Create tag</button>
+        <button type="button" className="btn" disabled={!name.trim() || tags.length >= 500} onClick={create}>Add tag</button></div>
         {tags.filter((tag) => !tag.archived || value.includes(tag.id)).map((tag) => (
-          <label key={tag.id} className="tsel-opt context-option">
+          <label key={tag.id} className="tsel-opt context-option check-label">
             <input
               type="checkbox"
               checked={value.includes(tag.id)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth";
 import { useLedger, type Kind } from "@/lib/store";
 
@@ -54,27 +54,130 @@ export function useViewGrouping() {
   };
 }
 
+function sameSettings(left: Settings, right: Settings) {
+  return kinds.every((key) => left[key] === right[key]) && left.group === right.group && left.color === right.color;
+}
+
 export function ViewControls() {
-  const {state,change,storageError} = useContext(Context)!;
+  const { state, change, storageError } = useContext(Context)!;
   const ledger = useLedger();
-  const [name,setName] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const [name, setName] = useState("");
+  const [showSave, setShowSave] = useState(false);
   const active = state.active;
-  const filters = kinds.filter((k) => active[k]).map((k) => ledger[k].find((t) => t.id === active[k])?.name ?? "Removed label");
-  return <details><summary>Calendar view{filters.length > 0 && " · " + filters.join(" / ")}</summary>
-    <div className="view-controls">
-      <label>Saved view <select aria-label="Saved view" value="" onChange={(e) => { const v = state.saved.find((s) => s.name === e.target.value); if (v) { change({...state,active:v.settings}); setName(v.name); } }}>
-        <option value="">Choose view</option>{state.saved.map((v) => <option key={v.name}>{v.name}</option>)}</select></label>
-      {kinds.map((k) => <label key={k}>{labels[k]} <select aria-label={labels[k]} value={active[k]} onChange={(e) => change({...state,active:{...active,[k]:e.target.value}})}>
-        <option value="">All</option>{active[k] && !ledger[k].some(t=>t.id===active[k]) && <option value={active[k]}>Removed label</option>}
-        {ledger[k].map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>)}
-      {(["group","color"] as const).map((key) => <label key={key}>{key === "group" ? "Group by" : "Minimal calendar color"} <select
-        aria-label={key === "group" ? "Group by" : "Minimal calendar color"} value={active[key]} onChange={(e) => change({...state,active:{...active,[key]:e.target.value as Kind}})}>
-        {kinds.map((k) => <option key={k} value={k}>{labels[k]}</option>)}</select></label>)}
-      <input placeholder="View name" aria-label="View name" maxLength={50} value={name} onChange={(e) => setName(e.target.value)} />
-      <button disabled={!name.trim()} onClick={() => change({...state,saved:[...state.saved.filter((v) => v.name !== name.trim()),{name:name.trim(),settings:active}]})}>
-        {state.saved.some(v=>v.name===name.trim()) ? "Update view" : "Save view"}</button>
-      <button disabled={!state.saved.some(v=>v.name===name.trim())} onClick={() => {change({...state,saved:state.saved.filter(v=>v.name!==name.trim())}); setName("");}}>Delete view</button>
-      <button onClick={() => {change({...state,active:defaults}); setName("");}}>Reset view</button>
-      {storageError && <p role="alert">{storageError}</p>}
-    </div></details>;
+  const currentView = state.saved.find((view) => sameSettings(view.settings, active));
+  const activeFilters = kinds.filter((kind) => active[kind]);
+  const existing = state.saved.find((view) => view.name === name.trim());
+  function setOption(key: keyof Settings, value: string) {
+    change({ ...state, active: { ...active, [key]: value } });
+  }
+  function open() {
+    setName(currentView?.name ?? "");
+    setShowSave(false);
+    dialog.current?.showModal();
+  }
+  function reset() {
+    change({ ...state, active: defaults });
+    setName("");
+  }
+
+  return (
+    <div className="view-toolbar">
+      <button className="btn view-trigger" type="button" aria-haspopup="dialog" onClick={open}>
+        <span className="view-icon" aria-hidden="true" />
+        <span>{currentView?.name ?? "Calendar view"}</span>
+        <span className="view-chevron" aria-hidden="true" />
+      </button>
+      {activeFilters.map((kind) => (
+        <button className="view-filter-pill" type="button" key={kind}
+          aria-label={`Clear ${labels[kind].toLowerCase()} filter`} onClick={() => setOption(kind, "")}>
+          <span>{ledger[kind].find((tag) => tag.id === active[kind])?.name ?? "Removed label"}</span>
+          <span aria-hidden="true">×</span>
+        </button>
+      ))}
+      <dialog className="view-dialog glass-dialog" ref={dialog} aria-labelledby={id}
+        onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+        <div className="view-panel">
+          <header className="panel-heading">
+            <h2 id={id}>Calendar view</h2>
+            <button className="btn panel-close" type="button" aria-label="Close calendar view" onClick={() => dialog.current?.close()}>×</button>
+          </header>
+          <section className="view-section" aria-label="Saved views">
+            <h3>Saved views</h3>
+            <div className="view-presets">
+              <button type="button" className="view-preset" aria-pressed={sameSettings(active, defaults)} onClick={reset}>
+                <span className="preset-icon" aria-hidden="true">▦</span> All spending
+              </button>
+              {state.saved.map((view) => (
+                <button key={view.name} type="button" className="view-preset" aria-pressed={sameSettings(active, view.settings)}
+                  onClick={() => { change({ ...state, active: view.settings }); setName(view.name); }}>
+                  <span className="preset-icon" aria-hidden="true">◇</span><span>{view.name}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="view-section" aria-label="Filters">
+            <h3>Filter spending</h3>
+            <div className="view-options">
+              {kinds.map((kind, index) => (
+                <label className="view-option" key={kind}>
+                  <span><span className="filter-symbol" aria-hidden="true">{["▦", "◉", "◇"][index]}</span>{labels[kind]}</span>
+                  <select aria-label={labels[kind]} value={active[kind]} onChange={(event) => setOption(kind, event.target.value)}>
+                    <option value="">All</option>
+                    {active[kind] && !ledger[kind].some((tag) => tag.id === active[kind]) &&
+                      <option value={active[kind]}>Removed label</option>}
+                    {ledger[kind].map((tag) => <option key={tag.id} value={tag.id}>{tag.name}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </section>
+          <section className="view-section view-display" aria-label="Display">
+            <fieldset>
+              <legend>Group totals by</legend>
+              <div className="view-segments">
+                {kinds.map((kind) => <button key={kind} type="button" aria-pressed={active.group === kind}
+                  onClick={() => setOption("group", kind)}>{labels[kind]}</button>)}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Minimal calendar colors</legend>
+              <div className="view-options">
+                {kinds.map((kind) => <button className="color-choice" type="button" key={kind} aria-pressed={active.color === kind}
+                  onClick={() => setOption("color", kind)}>
+                  <span className={`color-preview color-preview-${kind}`} aria-hidden="true"><i /><i /><i /></span>
+                  {labels[kind]}
+                </button>)}
+              </div>
+            </fieldset>
+          </section>
+          {showSave && (
+            <form className="view-save-form" onSubmit={(event) => {
+              event.preventDefault();
+              if (!name.trim()) return;
+              const saved = existing
+                ? state.saved.map((view) => view === existing ? { ...view, settings: active } : view)
+                : [...state.saved, { name: name.trim(), settings: active }];
+              change({ ...state, saved });
+              setShowSave(false);
+            }}>
+              <label>View name<input value={name} maxLength={50} onChange={(event) => setName(event.target.value)} /></label>
+              <button type="submit" className="btn" disabled={!name.trim()}>{existing ? "Update" : "Save"}</button>
+              {existing && <button className="btn view-delete" type="button" onClick={() => {
+                change({ ...state, saved: state.saved.filter((view) => view !== existing) });
+                setName("");
+                setShowSave(false);
+              }}>Delete</button>}
+            </form>
+          )}
+          {storageError && <p className="err" role="alert">{storageError}</p>}
+          <footer className="panel-footer">
+            <button className="btn" type="button" aria-expanded={showSave} onClick={() => setShowSave(!showSave)}>Save or manage views</button>
+            <button className="btn primary" type="button" onClick={() => dialog.current?.close()}>Done</button>
+          </footer>
+        </div>
+      </dialog>
+    </div>
+  );
 }
