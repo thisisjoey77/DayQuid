@@ -1,4 +1,4 @@
-import { suggestImportPayee } from "./importPayees";
+import { isTechDiningPandaPurchase, suggestImportPayee } from "./importPayees";
 import { createPaymentId } from "./paymentDates";
 import { resolvePayee, type PayeeChoice } from "./payees";
 import type { Data, Entry } from "./store";
@@ -121,13 +121,15 @@ export function parseChaseCsv(source: string) {
     const amount = fields[amountAt].trim();
     const type = fields[typeAt].trim().toLowerCase();
     const details = checking ? fields[detailsAt].trim().toLowerCase() : "";
-    if (type !== purchaseType || (checking && (details !== "debit" || /^\d+(?:\.\d{1,2})?$/.test(amount)))) {
+    const description = fields[merchantAt];
+    const diningPurchase = checking && type === "misc_debit" && isTechDiningPandaPurchase(description);
+    if ((type !== purchaseType && !diningPurchase) || (checking && (details !== "debit" || /^\d+(?:\.\d{1,2})?$/.test(amount)))) {
       skipped++;
       continue;
     }
     const date = purchaseDate(fields[dateAt].trim());
     const cents = purchaseCents(amount);
-    const merchant = fields[merchantAt].trim().replace(/\s+/g, " ");
+    const merchant = description.trim().replace(/\s+/g, " ");
     if (!date || cents === null || !merchant || [...merchant].length > 500) {
       invalid.push(line);
       continue;

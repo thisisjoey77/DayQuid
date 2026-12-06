@@ -137,6 +137,75 @@ test("suggests recognizable payees and reuses an existing spelling and consisten
   assert.equal(approved.draft.specific.length, 1);
 });
 
+test("maps common retailers and Georgia Tech merchants with processor prefixes", () => {
+  const cases = [
+    ["CVS/PHARMACY #1234", "CVS"],
+    ["TRIP.COM 000-0000000", "Trip.com"],
+    ["AMZN MKTP US*TEST01", "Amazon"],
+    ["AMAZON PRIME*TEST02", "Amazon"],
+    ["AMAZON.COM*TEST03", "Amazon"],
+    ["TARGET T-1234", "Target"],
+    ["TARGET.COM*TEST04", "Target"],
+    ["STARBUCKS STORE 1234", "Starbucks"],
+    ["CHICK-FIL-A #1234", "Chick-fil-A"],
+    ["POS DEBIT TECH DINING - PANDA EXP", "Panda Express"],
+    ["PANDA EXPRESS #1234", "Panda Express"],
+    ["TECH DINING - BLUE DONKEY", "Blue Donkey"],
+    ["GT BLUE DONKEY COFFEE", "Blue Donkey"],
+    ["SQ *SIDEWAYS CAFÉ", "Blue Donkey"],
+    ["TIN DRUM GA TECH", "Tin Drum"],
+    ["TECH DINING - KALDI'S COFFEE", "Kaldi’s Coffee"],
+    ["TECH DINING - UNKNOWN COUNTER", "Tech Dining"],
+    ["POS DEBIT GA TECH BUZZCARD", "BuzzCard"],
+    ["GEORGIA TECH PARKING", "Georgia Tech Parking"],
+    ["BARNES & NOBLE AT GEORGIA TECH", "Georgia Tech Bookstore"],
+    ["GA TECH BURSAR", "Georgia Tech Bursar"],
+    ["TST* GEORGIA TECH HOTEL", "Georgia Tech Hotel"],
+    ["SQ *GEORGIA TECH STADIU", "Georgia Tech Stadium"],
+    ["GEORGIA TECH CONCESSION", "Georgia Tech Concessions"],
+    ["COCA COLA SOUTH METRO A ATLANTA GA\u00a010/15", "Vending"],
+    ["COCA COLA SOUTH METRO A ATLANTA GA", "Vending"],
+  ];
+  const { purchases } = parseChaseCsv(statement(...cases.map(([description]) => sale(description))));
+  const rows = reviewPurchases(purchases, ledger);
+  for (const [index, [description, expected]] of cases.entries()) {
+    assert.equal(rows[index].payee.text, expected, description);
+  }
+});
+
+test("vending uses the specific statement descriptor and reuses an existing campus vending payee", () => {
+  const { purchases } = parseChaseCsv(statement(...[
+    "COCA COLA SOUTH METRO A ATLANTA GA",
+    "COCA COLA STORE ATLANTA GA",
+    "COCA COLA SOUTH METRO A DULUTH GA",
+    "TARGET OPTICAL",
+    "AMAZON WEB SERVICES",
+    "GEORGIA TECH FEDERAL CREDIT UNION",
+    "BLUE DONKEYS GROCERY",
+  ].map((description) => sale(description))));
+  const rows = reviewPurchases(purchases, { ...ledger, specific: [tag("vending", "Campus Vending")] });
+  assert.equal(rows[0].payee.id, "vending");
+  assert.ok(rows.slice(1).every(({payee}) => !payee.id && !payee.text));
+  assert.equal(prepareImport(ledger, [reviewPurchases(purchases, ledger)[0]]).entries[0].note,
+    "COCA COLA SOUTH METRO A ATLANTA GA");
+});
+
+test("includes the Tech Dining Panda Express miscellaneous debit and skips unrelated debits and credits", () => {
+  const csv = [
+    "Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #",
+    "DEBIT,12/02/2026,POS DEBIT TECH DINING - PANDA EXP,-8.25,MISC_DEBIT,121.75,,",
+    "DEBIT,12/02/2026,TECH DINING TOP UP,-50.00,MISC_DEBIT,71.75,,",
+    "DEBIT,12/02/2026,TECH DINING - PANDA HOUSE,-6.00,MISC_DEBIT,65.75,,",
+    "DEBIT,12/03/2026,TECH DINING - PANDA EXP,8.25,MISC_DEBIT,80.00,,",
+    "CREDIT,12/03/2026,TECH DINING - PANDA EXP,8.25,MISC_DEBIT,88.25,,",
+  ].join("\n");
+  const { purchases, skipped, invalid } = parseChaseCsv(csv);
+  assert.equal(purchases.length, 1);
+  assert.equal(skipped, 4);
+  assert.equal(invalid.length, 0);
+  assert.equal(reviewPurchases(purchases, ledger)[0].payee.text, "Panda Express");
+});
+
 test("similar-looking, ambiguous, and archived payees stay unassigned", () => {
   const { purchases } = parseChaseCsv(statement(...[
     "TARGET OPTICAL",

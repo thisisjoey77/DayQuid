@@ -141,7 +141,8 @@ The setting controls UI visibility and is embedded in the frontend build.
 Use **Import CSV** on the calendar with a Chase credit card or checking activity CSV.
 The preview reads up to 500 transaction rows locally. It includes negative credit
 card `Sale` rows using the transaction date and negative checking `DEBIT_CARD`
-purchases using the posting date. Review and approve the selected payments. **Undo last import** is available on the same calendar page until
+purchases using the posting date. The specific Tech Dining Panda Express descriptor
+is also eligible when Chase labels it `MISC_DEBIT`. Review and approve the selected payments. **Undo last import** is available on the same calendar page until
 you navigate away or reload. Undo keeps any imported payments edited after
 approval and any payee labels created during the import.
 
