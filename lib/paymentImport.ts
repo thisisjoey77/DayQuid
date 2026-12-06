@@ -89,28 +89,39 @@ function purchaseCents(value: string): number | null {
 export function parseChaseCsv(source: string) {
   const [header, ...records] = csvRecords(source);
   const names = header?.fields.map((field) => field.trim().toLowerCase()) ?? [];
-  const [dateAt, , merchantAt, , typeAt, amountAt] = [
-    "transaction date", "post date", "description", "category", "type", "amount",
-  ].map((name) => names.indexOf(name));
-  if (new Set(names).size !== names.length || [dateAt, merchantAt, typeAt, amountAt].includes(-1) ||
-      !names.includes("post date") || !names.includes("category")) {
-    throw new Error("Choose a Chase credit card activity CSV with Transaction Date, Post Date, Description, Category, Type, and Amount columns.");
+  while (names.length && names.at(-1) === "") names.pop();
+
+  const hasColumns = (required: string[]) => required.every((name) => names.includes(name));
+  const creditCard = hasColumns(["transaction date", "post date", "category"]);
+  const checking = hasColumns(["details", "posting date", "balance", "check or slip #"]);
+  if (creditCard === checking || new Set(names).size !== names.length || names.includes("") ||
+      !hasColumns(["description", "type", "amount"])) {
+    throw new Error("Choose a Chase credit card or checking activity CSV.");
   }
 
+  const dateAt = names.indexOf(creditCard ? "transaction date" : "posting date");
+  const detailsAt = names.indexOf("details");
+  const merchantAt = names.indexOf("description");
+  const typeAt = names.indexOf("type");
+  const amountAt = names.indexOf("amount");
+  const purchaseType = creditCard ? "sale" : "debit_card";
   const purchases: Purchase[] = [];
   const invalid: number[] = [];
   let skipped = 0;
   for (const { line, fields } of records) {
-    if (fields.length !== names.length || !fields[typeAt].trim()) {
+    if (fields.length < names.length || fields.slice(names.length).some((field) => field.trim()) || !fields[typeAt].trim()) {
       invalid.push(line);
       continue;
     }
-    if (fields[typeAt].trim().toLowerCase() !== "sale") {
+    const amount = fields[amountAt].trim();
+    const type = fields[typeAt].trim().toLowerCase();
+    const details = checking ? fields[detailsAt].trim().toLowerCase() : "";
+    if (type !== purchaseType || (checking && (details !== "debit" || /^\d+(?:\.\d{1,2})?$/.test(amount)))) {
       skipped++;
       continue;
     }
     const date = purchaseDate(fields[dateAt].trim());
-    const cents = purchaseCents(fields[amountAt].trim());
+    const cents = purchaseCents(amount);
     const merchant = fields[merchantAt].trim().replace(/\s+/g, " ");
     if (!date || cents === null || !merchant || [...merchant].length > 500) {
       invalid.push(line);

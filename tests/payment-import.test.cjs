@@ -51,6 +51,28 @@ test("parses quoted descriptions and ignores non-purchases; rejects invalid date
   assert.equal(parsed.purchases[0].cents, 1230);
 });
 
+test("Chase checking accepts empty trailing fields and imports only debit-card purchases", () => {
+  const checking = [
+    "Details,Posting Date,Description,Amount,Type,Balance,Check or Slip #",
+    'DEBIT,12/02/2026,"Market, West",-8.25,DEBIT_CARD,121.75,,',
+    "DEBIT,12/03/2026,Store Refund,8.25,DEBIT_CARD,130.00,,",
+    "CREDIT,12/03/2026,Card Credit,5.00,DEBIT_CARD,135.00,,",
+    "DEBIT,12/04/2026,Transfer,-15.00,QUICKPAY_DEBIT,120.00,,",
+    "CREDIT,12/05/2026,Deposit,20.00,DEPOSIT,140.00,,",
+    "DEBIT,12/06/2026,Bakery,-6.00,DEBIT_CARD,134.00,",
+    "DEBIT,12/07/2026,Extra Data,-2.00,DEBIT_CARD,132.00,,unexpected",
+    "DEBIT,12/08/2026,Bad Amount,-1.005,DEBIT_CARD,130.995,,",
+  ];
+  const parsed = parseChaseCsv(checking.join("\r\n"));
+  assert.equal(parsed.skipped, 4);
+  assert.equal(String(parsed.invalid), "8,9");
+  assert.equal(parsed.purchases.map((row) => row.merchant).join("|"), "Market, West|Bakery");
+  assert.equal(parsed.purchases[0].date, "2026-12-02");
+  assert.equal(parsed.purchases[0].cents, 825);
+  checking[0] += ",";
+  assert.equal(parseChaseCsv(checking.join("\r\n")).purchases.length, 2);
+});
+
 test("unsupported formats and broken CSVs do not produce import rows", () => {
   assert.throws(() => parseChaseCsv("Details,Posting Date,Description,Amount,Type,Balance\nDEBIT,2/2/2026,Cafe,-5,DEBIT,10"), /Chase credit card/);
   assert.throws(() => parseChaseCsv(statement(sale('"Coffee'))), /Unclosed CSV quote/);

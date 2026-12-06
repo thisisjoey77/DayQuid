@@ -138,10 +138,10 @@ preview connected to staging. For a production pilot, set it to a comma-separate
 list of DayQuid account IDs and redeploy. Omit the variable to hide the inbox.
 The setting controls UI visibility and is embedded in the frontend build.
 
-Use **Import CSV** on the calendar with a Chase credit card activity CSV.
-The preview reads up to 500 transaction rows locally and includes only purchases
-with a negative amount and type `Sale`. Review and approve the selected
-payments. **Undo last import** is available on the same calendar page until
+Use **Import CSV** on the calendar with a Chase credit card or checking activity CSV.
+The preview reads up to 500 transaction rows locally. It includes negative credit
+card `Sale` rows using the transaction date and negative checking `DEBIT_CARD`
+purchases using the posting date. Review and approve the selected payments. **Undo last import** is available on the same calendar page until
 you navigate away or reload. Undo keeps any imported payments edited after
 approval and any payee labels created during the import.
 

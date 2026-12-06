@@ -86,8 +86,8 @@ export function PaymentInbox() {
         <h2 id={title}>Payment Inbox</h2>
         <button type="button" className="btn panel-close" aria-label="Close Payment Inbox" onClick={() => dialog.current?.close()}>×</button>
       </header>
-      <p>Choose a Chase credit card activity CSV to review purchases before adding them to your calendar.</p>
-      <label className="inbox-upload">Chase credit card CSV
+      <p>Choose a Chase credit card or checking activity CSV to review purchases before adding them to your calendar.</p>
+      <label className="inbox-upload">Chase activity CSV
         <input type="file" accept=".csv,text/csv" disabled={reading || blocked} onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
@@ -100,7 +100,7 @@ export function PaymentInbox() {
       {reading && <p role="status">Reading purchases…</p>}
       {stale && <p className="err" role="alert">Your calendar changed. Choose the CSV again to refresh the review.</p>}
       {review && <>
-        {review.skipped > 0 && <p className="muted">{review.skipped} non-purchase rows skipped, such as credits and card payments.</p>}
+        {review.skipped > 0 && <p className="muted">{review.skipped} rows skipped, such as credits, transfers, and card payments.</p>}
         {review.invalid.length > 0 && <p className="err">
           {review.invalid.length} invalid {review.invalid.length === 1 ? "row was" : "rows were"} skipped.
           {" "}CSV lines {review.invalid.slice(0, 8).join(", ")}{review.invalid.length > 8 ? ", …" : ""}.
