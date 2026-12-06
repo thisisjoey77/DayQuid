@@ -63,41 +63,87 @@
 :root[data-theme="aero"] .theme-atmosphere[data-motion="true"] i { animation: aero-drift 16s ease-in-out var(--delay, 0s) infinite alternate; }
 @keyframes aero-drift { to { transform: translate(14px, -68px) scale(1.08); } }
 
-/* Y2K: chrome bands, compact display typography, molded plastic and orbital forms. */
+/* Y2K hardware treatment for the month view. */
+:root[data-theme="y2k"] .shell:has([data-calendar-view="month"])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: #27234d url("/y2k-player-shell.webp") center / cover no-repeat;
+  pointer-events: none;
+}
 :root[data-theme="y2k"] .top {
-  background: var(--surface);
-  border-color: #929bc6;
-  box-shadow: 0 4px 15px #3c427949;
+  background: linear-gradient(180deg, #f2f2f9, #d7d9e6 53%, #c2c4d7);
+  border-color: #a0a3b7;
+  box-shadow: inset 0 1px #fff, 0 3px 12px #17152e35;
+}
+:root[data-theme="y2k"] .tab.on {
+  background: #dddaf0;
+  box-shadow: inset 0 1px 3px #2b25584d;
+  border-radius: 6px !important;
+  color: #392d74;
 }
 :root[data-theme="y2k"] .page {
-  background: linear-gradient(160deg, #f9f8fff5, #e9ebffed 72%, #ede8f9f0);
-  border-color: #bbc5e4;
-  border-radius: 24px 24px 17px 17px !important;
-  box-shadow: 0 0 0 1px #fdfcff, var(--theme-shell-shadow);
+  background: linear-gradient(155deg, #f2f2fa, #e2e1ee);
+  border-color: #bfc0d4;
+  border-radius: 22px !important;
+  box-shadow: 0 0 0 1px #fbfaff, var(--theme-shell-shadow);
 }
-:root[data-theme="y2k"] :is(h1, .brand) { font-family: "Avenir Next", "Arial Black", system-ui, sans-serif; font-weight: 750; letter-spacing: .025em; }
-:root[data-theme="y2k"] :is(.btn, .tsel-btn, .tab) { border-radius: 999px !important; }
-:root[data-theme="y2k"] :is(.settings-nav, .subscription-form, .dow) { background: var(--surface); }
-:root[data-theme="y2k"] :is(.appearance-day, .cell, .subscription-body, .organize-editor) { box-shadow: inset 0 1px #fff; }
-:root[data-theme="y2k"] .theme-atmosphere::before,
-:root[data-theme="y2k"] .theme-atmosphere::after {
-  content: ""; position: absolute; width: 430px; height: 92px; border-radius: 50% !important;
-  left: -178px; top: 42%; transform: rotate(-37deg);
-  border: 5px solid #eff1ffa9; box-shadow: 0 2px 2px #636da85c, inset 0 2px 2px #636da85c;
+:root[data-theme="y2k"] [data-calendar-view="month"] {
+  margin-block: clamp(25px, 5vw, 70px) 36px;
+  padding: clamp(14px, 2.5vw, 36px);
+  border-color: #8e8da9;
+  box-shadow: inset 0 2px #fff, inset 0 -2px #babacf, 0 0 0 3px #c2c3d5, 0 0 0 5px #262442, 0 24px 64px #0d0a29aa;
 }
-:root[data-theme="y2k"] .theme-atmosphere::after { left: auto; right: -175px; top: 69%; transform: rotate(38deg); }
-:root[data-theme="y2k"] .theme-atmosphere i {
-  width: var(--orb-size, 86px); aspect-ratio: 1; left: var(--orb-left, 3%); top: var(--orb-top, 34%); border-radius: 50% !important;
-  border: 1px solid #fff9;
-  background: radial-gradient(ellipse at 30% 23%, white, #e8f3ff9c 12%, transparent 31%),
-    linear-gradient(158deg, #dff5ff 5%, #9796e9 49%, #6465b1 51%, #bfd4ff 80%, #f0e8fa);
-  box-shadow: inset 0 -3px 8px #fff7, 0 10px 20px #525fa13a;
+:root[data-theme="y2k"] [data-calendar-view="month"] h1 {
+  font-family: "Avenir Next", system-ui, sans-serif;
+  font-size: clamp(22px, 2.8vw, 34px);
+  font-weight: 700;
+  letter-spacing: -.045em;
 }
-:root[data-theme="y2k"] .theme-atmosphere i:nth-child(2) { --orb-size: 65px; --orb-left: 92%; --orb-top: 64%; --delay: -7s; }
-:root[data-theme="y2k"] .theme-atmosphere i:nth-child(3) { --orb-size: 30px; --orb-left: 12%; --orb-top: 75%; --delay: -4s; }
-:root[data-theme="y2k"] .theme-atmosphere i:nth-child(n + 4) { display: none; }
-:root[data-theme="y2k"] .theme-atmosphere[data-motion="true"] i { animation: y2k-float 13s ease-in-out var(--delay, 0s) infinite alternate; }
-@keyframes y2k-float { to { transform: translate(-9px, -23px) rotate(15deg); } }
+:root[data-theme="y2k"] [data-calendar-view="month"] .cols { gap: clamp(18px, 2.8vw, 40px); }
+:root[data-theme="y2k"] [data-calendar-view="month"] .form {
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-color: #bcbbd0;
+}
+:root[data-theme="y2k"] [data-calendar-view="month"] :is(.btn, .tsel-btn, .view-trigger) { border-radius: 7px !important; }
+:root[data-theme="y2k"] [data-calendar-view="month"] .month {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid #8e90ad;
+  border-radius: 9px !important;
+  overflow: clip;
+  box-shadow: inset 0 2px 4px #30285136, 0 1px #fff;
+}
+:root[data-theme="y2k"] [data-calendar-view="month"] .dow {
+  background: linear-gradient(#e4e6f4, #ced0e3);
+  color: #3d4060;
+  font-size: 11px;
+  font-weight: 700;
+}
+:root[data-theme="y2k"] [data-calendar-view="month"] .cell { background: #f9f8fc; }
+:root[data-theme="y2k"] [data-calendar-view="month"] .cell.out { background: #e9e8f2; }
+:root[data-theme="y2k"] [data-calendar-view="month"] .cell:hover { background: #eae6f8; }
+:root[data-theme="y2k"] [data-calendar-view="month"] .cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+:root[data-theme="y2k"] [data-calendar-view="month"] .dnum.today {
+  background: #49368b;
+  border-radius: 4px !important;
+}
+:root[data-theme="y2k"] [data-calendar-view="month"] :is(.dnum, .dsum, .big) {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme="y2k"] [data-calendar-view="month"] .side .group:first-child {
+  padding: 14px 16px;
+  background: linear-gradient(#d6d6ea, #e6e7f3);
+  border: 1px solid #a0a2bc;
+  border-radius: 9px !important;
+  box-shadow: inset 0 2px 5px #29274f24, 0 1px #fff;
+}
+:root[data-theme="y2k"] [data-calendar-view="month"] .side .big { color: #272451; }
 
 /* Pulse: deep panels, cyan edge lighting and thin traces at the perimeter. */
 :root[data-theme="pulse"] .top {
@@ -146,6 +192,7 @@
 
 [data-theme-preview="aero"] { background: url("/aero-meadow.webp") center 74% / cover; }
 [data-theme-preview="aero"] :is(.theme-preview-toolbar, .theme-preview-content) { background: #fafffedb; }
+[data-theme-preview="y2k"] { background: #312b60 url("/y2k-player-shell.webp") center / cover; }
 [data-theme-preview="y2k"] .theme-preview-toolbar { background: var(--surface); }
 [data-theme-preview="y2k"] .theme-preview-content i:first-child { background: var(--theme-primary); border-radius: 999px !important; }
 [data-theme-preview="pulse"] .theme-preview-content { box-shadow: 0 0 5px #65d3eb6b; }
@@ -153,6 +200,29 @@
 
 @media (max-width: 650px) {
   :root:is([data-theme="aero"], [data-theme="y2k"]) .page { width: calc(100% - 16px); padding-inline: 10px; margin-block: 10px; }
+  :root[data-theme="y2k"] .shell:has([data-calendar-view="month"])::before { background-position: right center; }
+  :root[data-theme="y2k"] [data-calendar-view="month"] {
+    width: calc(100% - 24px);
+    margin-block: 30px 24px;
+    padding-inline: 9px;
+  }
+  :root[data-theme="y2k"] [data-calendar-view="month"] .dow { font-size: 10px; }
+  :root[data-theme="y2k"] [data-calendar-view="month"] .cell { min-height: 92px; }
+  :root[data-theme="y2k"] [data-calendar-view="month"] .mini {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    font-size: 10px;
+  }
+  :root[data-theme="y2k"] [data-calendar-view="month"] :is(.mini-amt, .mini-tags) { max-width: 100%; }
+  :root[data-theme="y2k"] [data-calendar-view="month"] .mini-mark {
+    flex: none;
+    width: 23px;
+    max-width: 100%;
+    height: 11px;
+    margin: 0;
+  }
+  :root[data-theme="y2k"] [data-calendar-view="month"] .tsel-btn { padding-inline: 7px; font-size: 12px; }
   .theme-atmosphere i:nth-child(n + 3) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

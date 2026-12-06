@@ -67,7 +67,7 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
   const entryDate = view === "month" && todayStr.slice(0, 7) === cursor.slice(0, 7) ? todayStr : cursor;
 
   return (
-    <main className="page">
+    <main className="page" data-calendar-view={view}>
       <div className="bar calendar-bar">
         <div className="calendar-heading"><h1>{label}</h1><ViewControls /></div>
         <div className="bar-right">

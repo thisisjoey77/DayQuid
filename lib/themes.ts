@@ -4,7 +4,7 @@ export const themes = [
   { id: "paper", name: "Paper", description: "Warm ivory and terracotta" },
   { id: "glacier", name: "Glacier", description: "Cool gray-blue and ink" },
   { id: "rose", name: "Rose", description: "Dusty pink and berry" },
-  { id: "y2k", name: "Y2K", description: "Chrome trim and translucent violet controls" },
+  { id: "y2k", name: "Y2K", description: "Indigo player shell and brushed silver trim" },
   { id: "aero", name: "Frutiger Aero", description: "Dewy meadow, glossy glass, and bubbles" },
   { id: "pulse", name: "Pulse", description: "Dark circuitry with cyan light trails" },
 ] as const;
@@ -16,5 +16,5 @@ export function readTheme(value: string | null): Theme {
 }
 
 export function supportsAmbientMotion(theme: Theme) {
-  return theme === "aero" || theme === "y2k" || theme === "pulse";
+  return theme === "aero" || theme === "pulse";
 }
