@@ -6,6 +6,7 @@ import { changeAssignments, groupPayeeCategories, planPayeeCategories } from "@/
 import { useLedger, type Data, type Tag } from "@/lib/store";
 import { Chip } from "./Chip";
 import { LabelPicker } from "./LabelPicker";
+import { TagSelect } from "./TagSelect";
 
 type AssignmentPreview = ReturnType<typeof planPayeeCategories> & {
   before: Data; destination: string; destinationName: string;
@@ -89,7 +90,7 @@ export function PayeeCategories() {
         )}
         {payees.length > 0 && <div className="payee-category-chips">
           {payees.map((payee) => (
-            <button type="button" key={payee.id} aria-pressed={selected.includes(payee.id)} onClick={() => toggle(payee.id)}>
+            <button type="button" key={payee.id} title={payee.name} aria-pressed={selected.includes(payee.id)} onClick={() => toggle(payee.id)}>
               <Chip tag={payee} />
             </button>
           ))}
@@ -100,21 +101,14 @@ export function PayeeCategories() {
 
   return <section className="payee-category-layout" aria-label="Payee categories">
     <div className="payee-category-controls settings-panel">
-      <h3>Assign payees to a category</h3>
-      <p className="muted small">Select payees by searching or tapping their labels. Choose a destination to update their existing payments and subscriptions.</p>
       <LabelPicker label="Search payees to assign" placeholder="Search payees" tags={usable} value={selected} onChange={setSelected} />
       {selectedPayees.length > 0 && <div className="payee-category-chips" aria-label="Selected payees">
         {selectedPayees.map((payee) => <button type="button" key={payee.id} aria-label={`Remove ${payee.name} from selection`} onClick={() => toggle(payee.id)}>
           <Chip tag={payee} /><span aria-hidden="true">×</span>
         </button>)}
       </div>}
-      <label className="payee-category-select">Destination
-        <select value={destination === null ? "" : `category:${destination}`}
-          onChange={(event) => setDestination(event.target.value ? event.target.value.slice("category:".length) : null)}>
-          <option value="">Choose a category</option><option value="category:">Uncategorized</option>
-          {general.filter((tag) => !tag.archived).map((tag) => <option key={tag.id} value={`category:${tag.id}`}>{tag.name}</option>)}
-        </select>
-      </label>
+      <TagSelect value={destination} onChange={setDestination} tags={general.filter((tag) => !tag.archived)}
+        label="Destination category" placeholder="Choose a category" emptyLabel="Uncategorized" />
       <div className="payee-category-actions">
         <button className="btn primary" type="button" onClick={review} disabled={!canReview}>Review assignment</button>
         {undo?.after === draft && <button className="btn" type="button" onClick={restore} disabled={busy}>Undo</button>}
@@ -129,7 +123,8 @@ export function PayeeCategories() {
       {general.filter((tag) => !tag.archived || byCategory.has(tag.id)).map((tag) =>
         card(tag.name, byCategory.get(tag.id) ?? [], tag, tag.archived ? undefined : tag.id))}
       {unused.length > 0 && <article className="payee-category-card payee-category-empty">
-        <h3>No activity yet</h3><p className="muted small">{unused.length} {unused.length === 1 ? "payee has" : "payees have"} no payments or subscriptions to categorize.</p>
+        <h3 className="payee-category-heading"><Chip fallback="No activity yet" />
+          <small className="muted">{unused.length} {unused.length === 1 ? "payee" : "payees"}</small></h3>
         <div className="payee-category-chips">{unused.map((tag) => <Chip key={tag.id} tag={tag} />)}</div>
       </article>}
     </div>

@@ -1,10 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { merchantPalette } from "@/lib/importPayees";
 import { useLedger, type Data, type Kind } from "@/lib/store";
 import { Chip } from "./Chip";
-import { PayeeCategories } from "./PayeeCategories";
 import { ReviewLabels } from "./ReviewLabels";
 import { SlidingTabs } from "./SlidingTabs";
 
@@ -131,11 +131,20 @@ const sections: { kind: Kind; title: string; singular: string }[] = [
 export function TagManager() {
   return (
     <div className="tags-page organize-page">
-      <h1>Organize</h1>
-      <SlidingTabs label="Organize labels" items={[
-        ...sections.map((section) => ({ id: section.kind, label: section.title, content: <TagList {...section} /> })),
-        { id: "payee-categories", label: "Payee categories", content: <PayeeCategories /> },
-      ]} />
+      <div className="organize-heading">
+        <h1>Organize</h1>
+        <Link className="btn organize-tool" href="/tags/payee-categories">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8.5 2.5h3l.4 1.8 1.3.7 1.8-.5 1.5 2.6-1.3 1.3v1.7l1.3 1.4-1.5 2.6-1.8-.5-1.3.7-.4 1.9h-3l-.4-1.9-1.3-.7-1.8.5-1.5-2.6 1.3-1.4V8.4L3.5 7.1 5 4.5l1.8.5 1.3-.7z" />
+            <circle cx="10" cy="9.3" r="2.4" />
+          </svg>
+          Payee categories
+        </Link>
+      </div>
+      <SlidingTabs label="Organize labels" items={sections.map((section) => ({
+        id: section.kind, label: section.title, content: <TagList {...section} />,
+      }))} />
     </div>
   );
 }

@@ -719,7 +719,12 @@ label input { color: var(--text); font-size: 14px; }
 .payee-category-controls { display: grid; gap: 12px; }
 .payee-category-controls h3, .payee-category-controls p { margin: 0; }
 .payee-category-controls p:empty { display: none; }
-.payee-category-select { display: grid; gap: 5px; }
+.organize-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
+.organize-page .organize-heading h1 { margin: 0; }
+.organize-tool { gap: 6px; white-space: nowrap; }
+.organize-tool svg { flex: none; }
+.payee-category-controls .tsel-btn { width: 100%; border-radius: 8px !important; }
+.payee-category-controls .tsel-menu { min-width: 100%; }
 .payee-category-actions, .payee-category-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .payee-category-actions .btn:disabled { opacity: .55; cursor: default; }
 .payee-category-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; align-items: start; }
@@ -728,15 +733,14 @@ label input { color: var(--text); font-size: 14px; }
 .payee-category-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; width: 100%; margin: 0; padding: 9px 10px; }
 button.payee-category-heading { background: none; border: 0; min-height: 42px; text-align: left; }
 button.payee-category-heading:hover { background: var(--soft); }
-.payee-category-heading .chip, .payee-category-chips .chip { white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.payee-category-heading .chip { white-space: normal; text-align: left; overflow-wrap: anywhere; }
+.payee-category-chips .chip { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .payee-category-heading small { font-weight: 400; }
 .payee-category-card .payee-category-chips { padding: 0 10px 10px; }
 .payee-category-chips button { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 30px; padding: 2px 4px; background: transparent; border: 1px solid transparent; border-radius: 6px !important; }
 .payee-category-chips button:hover { border-color: var(--line); }
 .payee-category-chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--soft); }
-.payee-category-empty h3, .payee-category-empty p { margin: 8px 10px; }
 @media (max-width: 680px) {
   .payee-category-layout { grid-template-columns: minmax(0, 1fr); }
   .payee-category-chips button { min-height: 36px; }
-  .organize-page .sliding-tabs button { white-space: normal; min-height: 40px; padding-inline: 3px; font-size: 12px; }
 }

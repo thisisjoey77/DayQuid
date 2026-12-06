@@ -1,5 +1,7 @@
 # Theme direction
 
+Follow the [DayQuid design system](design-system.md) for shared interface rules.
+
 Use the existing theme IDs and tokens in [themes.css](../app/themes.css) and the scoped treatments in [immersive-themes.css](../app/immersive-themes.css). Work on one theme and one screen first. Review a populated month on desktop and phone widths, then try keyboard focus, day navigation, Full and Minimal tag display, and reduced motion. Keep the calendar hierarchy, tag colors, and controls legible on the busiest days.
 
 Keep the immersive background on the signed-in shell so it carries from the calendar into Organize, Subscriptions, and Settings. Use the same artwork in the Appearance preview. Define the shape of navigation tabs and controls on their base styles so hover, focus, and selected states follow the same silhouette. Check an inactive tab on hover and by keyboard on each theme.

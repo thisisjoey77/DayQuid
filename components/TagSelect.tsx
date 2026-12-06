@@ -11,12 +11,14 @@ export function TagSelect({
   tags,
   placeholder,
   label,
+  emptyLabel,
 }: {
-  value: string;
+  value: string | null;
   onChange: (id: string) => void;
   tags: Tag[];
   placeholder: string;
   label: string;
+  emptyLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -51,15 +53,17 @@ export function TagSelect({
         aria-expanded={open}
         aria-label={label}
       >
-        {selected ? <Chip tag={selected} /> : <span className="muted">{placeholder}</span>}
+        {selected ? <Chip tag={selected} /> :
+          value === "" && emptyLabel ? <Chip fallback={emptyLabel} /> : <span className="muted">{placeholder}</span>}
         <svg className="chev" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true">
           <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" />
         </svg>
       </button>
       {open && (
         <div className="tsel-menu" role="listbox">
-          <button type="button" role="option" className="tsel-opt" onClick={() => pick("")}>
-            <span className="muted">None</span>
+          <button type="button" role="option" className={`tsel-opt${emptyLabel && value === "" ? " on" : ""}`}
+            aria-selected={value === ""} onClick={() => pick("")}>
+            {emptyLabel ? <Chip fallback={emptyLabel} /> : <span className="muted">None</span>}
           </button>
           {tags.filter((t) => !t.archived || t.id === value).map((t) => (
             <button
