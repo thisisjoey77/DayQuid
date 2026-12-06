@@ -14,6 +14,8 @@ import { CalendarConflict, calendarSession } from "./repository";
 
 import { categoryLabels } from "./organization";
 import { resolvePayee, type PayeeChoice } from "./payees";
+import { merchantPalette } from "./importPayees";
+import { createPaymentId } from "./paymentDates";
 
 export type Tag = { id: string; name: string; color: string; bg: string; parent?: string; pinned?: boolean; archived?: boolean; accent?: boolean };
 export type Entry = {
@@ -57,7 +59,7 @@ const seed = (): Data => {
   const specific = [
     s("CVS", "#ffffff", "#c0281e"),
     s("Uber", "#ffffff", "#000000"),
-    s("Lime", "#000000", "#5fd33e"),
+    { ...s("Lime", "#000000", "#5fd33e"), ...merchantPalette("Lime") },
     s("Zipcar", "#ffffff", "#66a52f"),
   ];
   return { general, specific, context: [], entries: [], subscriptions: [] };
@@ -204,7 +206,7 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
       subscriptions: data.subscriptions,
       tag,
       addEntry: (e, payee) =>
-        withPayee(payee, e.specific, (d, specific) => ({ ...d, entries: [...d.entries, { ...e, specific, id: uid() }] })),
+        withPayee(payee, e.specific, (d, specific) => ({ ...d, entries: [...d.entries, { ...e, specific, id: createPaymentId() }] })),
       updateEntry: (id, e, payee) =>
         withPayee(payee, e.specific, (d, specific) => ({
           ...d,
@@ -220,7 +222,8 @@ export function LedgerProvider({ children, userId, firebaseUid }: { children: Re
       addTag: (kind, name) => {
         const id = uid();
         if (!name.trim() || [...name.trim()].length > 50 || currentData.current[kind].length >= 500) return "";
-        setData((d) => ({ ...d, [kind]: [...d[kind], { id, name: name.trim(), color: "#111111", bg: "#ececea" }] }));
+        const palette = (kind === "specific" && merchantPalette(name)) || { color: "#111111", bg: "#ececea" };
+        setData((d) => ({ ...d, [kind]: [...d[kind], { id, name: name.trim(), ...palette }] }));
         return id;
       },
       updateTag: (kind, id, patch) =>

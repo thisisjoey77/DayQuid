@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { merchantPalette } from "@/lib/importPayees";
 import { useLedger, type Data, type Kind } from "@/lib/store";
 import { Chip } from "./Chip";
 import { ReviewLabels } from "./ReviewLabels";
@@ -57,6 +58,7 @@ function TagList({ kind, title, singular }: { kind: Kind; title: string; singula
           const expanded = editing === item.id;
           const hasChildren = kind === "general" && tags.some((child) => child.parent === item.id);
           const count = usage.get(item.id) ?? 0;
+          const palette = kind === "specific" ? merchantPalette(item.name) : undefined;
           return (
             <article className="organize-card" key={item.id}>
               <div className="organize-row">
@@ -99,6 +101,8 @@ function TagList({ kind, title, singular }: { kind: Kind; title: string; singula
                         onChange={(event) => updateTag(kind, item.id, { accent: event.target.checked })} /> Calendar accent</label>
                     </div>}
                     {!hasChildren && <div className="organize-buttons">
+                      {palette && (palette.color.toLowerCase() !== item.color.toLowerCase() || palette.bg.toLowerCase() !== item.bg.toLowerCase()) &&
+                        <button type="button" className="btn" onClick={() => updateTag(kind, item.id, palette)}>Use default colors</button>}
                       <button type="button" className="btn" disabled={!!item.archived && !!item.parent && !!tag(kind, item.parent)?.archived}
                         onClick={() => updateTag(kind, item.id, { archived: !item.archived })}>{item.archived ? "Restore" : "Archive"}</button>
                       <button type="button" className="btn" onClick={() => setReview({ before: draft, id: item.id })}>Review uses</button>

@@ -1,4 +1,5 @@
 import type { Entry, Tag } from "./store";
+import { merchantPalette } from "./importPayees";
 
 export type PayeeChoice = { id: string; text: string };
 export const blankPayee: PayeeChoice = { id: "", text: "" };
@@ -16,7 +17,8 @@ export function resolvePayee(tags: Tag[], choice: PayeeChoice): { id: string; cr
   if (matches.length === 1 && matches[0].archived) throw new Error("This payee is archived. Restore it in Organize to use it again.");
   if (matches.length === 1) return { id: matches[0].id };
   if (tags.length >= 500) throw new Error("Your directory has 500 payees. Select one or clear the payee field.");
-  const created = { id: crypto.randomUUID(), name, accent: false, color: "#111111", bg: "#ececea" };
+  const palette = merchantPalette(name) ?? { color: "#111111", bg: "#ececea" };
+  const created = { id: crypto.randomUUID(), name, accent: false, ...palette };
   return { id: created.id, created };
 }
 

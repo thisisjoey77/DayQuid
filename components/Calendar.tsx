@@ -72,6 +72,7 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
       <div className="bar calendar-bar">
         <div className="calendar-heading"><h1>{label}</h1><ViewControls /></div>
         <div className="bar-right">
+          <PaymentInboxButton />
           {(view === "month" || view === "week") && (
             <div className="tag-density" role="group" aria-label="Calendar tag display">
               <button
@@ -101,7 +102,6 @@ function Calendar({ view, cursor }: { view: CalView; cursor: string }) {
         </div>
       </div>
 
-      <div className="inbox-entry-start"><PaymentInboxButton /></div>
       <EntryForm defaultDate={entryDate} />
 
       <div className="cols">

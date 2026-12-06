@@ -1,4 +1,5 @@
 import { suggestImportPayee } from "./importPayees";
+import { createPaymentId } from "./paymentDates";
 import { resolvePayee, type PayeeChoice } from "./payees";
 import type { Data, Entry } from "./store";
 
@@ -206,6 +207,7 @@ export function prepareImport(ledger: Data, selected: ReviewPayment[]) {
   }
 
   const specific = [...ledger.specific];
+  const addedAt = Date.now();
   const entries = selected.map((row): Entry => {
     let result;
     try {
@@ -215,7 +217,7 @@ export function prepareImport(ledger: Data, selected: ReviewPayment[]) {
     }
     if (result.created) specific.push(result.created);
     return {
-      id: crypto.randomUUID(),
+      id: createPaymentId(addedAt),
       date: row.date,
       amount: row.cents / 100,
       note: row.merchant,

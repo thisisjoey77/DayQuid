@@ -2,6 +2,7 @@
 
 import { useId, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { merchantPalette } from "@/lib/importPayees";
 import { money } from "@/lib/date";
 import {
   canApplyImportPayee, editImportPayee, importCategorySuggestions, MAX_CSV_BYTES,
@@ -30,6 +31,8 @@ export function PaymentInbox() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [filename, setFilename] = useState("");
 
   const stale = !!review && draft !== review.before;
   const blocked = saving || !!saveError || !!conflict;
@@ -38,12 +41,14 @@ export function PaymentInbox() {
 
   async function load(file: File) {
     setReview(null);
+    setFilename("");
     setError("");
     setStatus("");
     setReading(true);
     try {
       if (file.size > MAX_CSV_BYTES) throw new Error("Choose a CSV smaller than 512 KB.");
       const { purchases, skipped, invalid } = parseChaseCsv(await file.text());
+      setFilename(file.name);
       setReview({ before: draft, rows: reviewPurchases(purchases, draft), skipped, invalid });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not read this CSV.");
@@ -64,6 +69,7 @@ export function PaymentInbox() {
       if (!applyReview(review.before, batch.draft)) throw new Error("Your calendar changed. Select the CSV again to continue.");
       setImported(batch.entries);
       setReview(null);
+      setFilename("");
       setStatus(`${batch.entries.length} ${batch.entries.length === 1 ? "payment" : "payments"} added to your calendar.`);
       setError("");
     } catch (cause) {
@@ -84,19 +90,43 @@ export function PaymentInbox() {
   }
 
   return <>
-    <button type="button" className="btn inbox-trigger" onClick={() => dialog.current?.showModal()}>Import CSV</button>
+    <button type="button" className="btn inbox-trigger" onClick={() => dialog.current?.showModal()}>
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5"
+        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 13V3M6 7l4-4 4 4M4 12v4h12v-4" /></svg>
+      Import CSV
+    </button>
     <dialog ref={dialog} aria-labelledby={title} className="glass-dialog tag-dialog payment-inbox">
       <header className="panel-heading">
         <h2 id={title}>Payment Inbox</h2>
         <button type="button" className="btn panel-close" aria-label="Close Payment Inbox" onClick={() => dialog.current?.close()}>×</button>
       </header>
-      <p>Choose a Chase credit card or checking activity CSV to review purchases before adding them to your calendar.</p>
-      <label className="inbox-upload">Chase activity CSV
-        <input type="file" accept=".csv,text/csv" disabled={reading || blocked} onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = "";
-          if (file) void load(file);
-        }} />
+      <p className="muted">Review purchases from a Chase credit card or checking export.</p>
+      <label className="inbox-drop" data-dragging={dragging || undefined} aria-disabled={reading || blocked}
+        onDragOver={(event) => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = reading || blocked ? "none" : "copy";
+          if (!reading && !blocked) setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setDragging(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          if (reading || blocked) return;
+          const { files } = event.dataTransfer;
+          if (files.length === 1) void load(files[0]);
+          else if (files.length > 1) setError("Choose one CSV at a time.");
+        }}>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 14v6h14v-6" /></svg>
+        <span><strong>{filename || "Choose a CSV"}</strong><small className="muted">{filename ? "Choose or drop another CSV" : "Or drag and drop it here"}</small></span>
+        <input type="file" aria-label="Choose a Chase activity CSV" accept=".csv,text/csv" disabled={reading || blocked}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            if (file) void load(file);
+          }} />
       </label>
       {conflict || saveError ? <p role="alert">Close the inbox to resolve the calendar save issue before continuing.</p> :
         saving ? <p role="status">Saving calendar…</p> : status && <p role="status">{status}</p>}
@@ -119,7 +149,9 @@ export function PaymentInbox() {
           </section>
           <ul className="inbox-payments">
             {review.rows.map((row) => {
-              const payeeName = tag("specific", row.payee.id)?.name || row.payee.text.trim();
+              const savedPayee = tag("specific", row.payee.id);
+              const payeeName = savedPayee?.name || row.payee.text.trim();
+              const palette = savedPayee || merchantPalette(payeeName);
               const similarCount = row.payeeEdited ? review.rows.filter((payment) => canApplyImportPayee(row, payment)).length : 0;
               return <li key={row.line}>
                 <label className="inbox-payment-heading">
@@ -128,7 +160,8 @@ export function PaymentInbox() {
                       const checked = event.target.checked;
                       updateRows((payment) => payment.line === row.line ? { ...payment, selected: checked } : payment);
                     }} />
-                  <span><strong>{payeeName || row.merchant}</strong><small className="muted">{row.date} · CSV line {row.line}</small></span>
+                  <span><strong className={palette ? "inbox-payee" : undefined}
+                    style={palette ? { color: palette.color, backgroundColor: palette.bg } : undefined}>{payeeName || row.merchant}</strong><small className="muted">{row.date} · CSV line {row.line}</small></span>
                   <strong>{money(row.cents / 100)}</strong>
                 </label>
                 {row.possibleDuplicates.length > 0 && <p className="inbox-match">
@@ -160,7 +193,7 @@ export function PaymentInbox() {
               </li>;
             })}
           </ul>
-          <footer className="inbox-actions">
+          <footer className="inbox-actions inbox-review-footer">
             <span aria-live="polite">{selected.length} selected · {money(selectedTotal)}</span>
             <button type="button" className="btn primary" disabled={blocked || stale || !selected.length} onClick={approve}>
               Add selected payments

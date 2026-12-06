@@ -3,7 +3,10 @@ const fs = require("node:fs");
 const test = require("node:test");
 const vm = require("node:vm");
 const ts = require("typescript");
-const context = { exports: {}, crypto: require("node:crypto").webcrypto };
+const presets = { exports: {} };
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(require.resolve("../lib/importPayees.ts"), "utf8"),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, presets);
+const context = { exports: {}, crypto: require("node:crypto").webcrypto, require: () => presets.exports };
 const source = fs.readFileSync(require.resolve("../lib/payees.ts"), "utf8");
 vm.runInNewContext(ts.transpileModule(source, { compilerOptions: {
   module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020,
@@ -34,4 +37,13 @@ test("quick access favors frequent payees with recency as a tiebreaker", () => {
   const tags = ["a", "b", "c"].map((id) => payee(id, id));
   const entries = ["b", "c", "b", "a"].map((specific, i) => ({ specific, date: "2026-01-0" + (i + 1) }));
   assert.equal(rankPayees(tags, entries).map((tag) => tag.id).join(","), "b,a,c");
+});
+
+test("a recognized payee gets its default palette only when created", () => {
+  const result = resolvePayee([], { text: "Target" });
+  assert.equal(result.created.bg, "#B3182B");
+  assert.equal(result.created.color, "#FFFFFF");
+  const existing = { ...result.created, bg: "#000000" };
+  assert.equal(resolvePayee([existing], { text: "TARGET" }).id, existing.id);
+  assert.equal(resolvePayee([existing], { text: "TARGET" }).created, undefined);
 });

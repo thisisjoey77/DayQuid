@@ -14,18 +14,34 @@ function load(name, requireModule) {
   return context.exports;
 }
 
-const payees = load("payees");
-const importPayees = load("importPayees", (name) => {
-  assert.equal(name, "./payees");
-  return payees;
-});
+const importPayees = load("importPayees");
+const dates = load("date");
+const paymentDates = load("paymentDates", () => dates);
+const payees = load("payees", () => importPayees);
 const {
   canApplyImportPayee, editImportPayee, importCategorySuggestions,
   parseChaseCsv, reviewPurchases, prepareImport, undoImport,
 } = load("paymentImport", (name) => {
-  const modules = { "./payees": payees, "./importPayees": importPayees };
+  const modules = { "./payees": payees, "./importPayees": importPayees, "./paymentDates": paymentDates };
   assert.ok(modules[name], name);
   return modules[name];
+});
+
+test("payment ranges distinguish calendar dates from time added and omit legacy IDs only for date added", () => {
+  const { createPaymentId, paymentAddedAt, paymentsInRange } = paymentDates;
+  const now = new Date(2026, 11, 16, 15, 30).getTime();
+  const recent = { id: createPaymentId(now - 5 * 60_000), date: "2026-12-01" };
+  const old = { id: createPaymentId(now - 5 * 60_000 - 1), date: "2026-12-15" };
+  const future = { id: createPaymentId(now + 1), date: "2026-12-16" };
+  const legacy = { id: require("node:crypto").randomUUID(), date: "2026-12-10" };
+  const entries = [recent, old, future, legacy];
+
+  assert.ok(recent.id.length <= 64);
+  assert.equal(paymentAddedAt(recent.id), now - 5 * 60_000);
+  assert.equal(paymentAddedAt(legacy.id), null);
+  assert.equal(paymentsInRange(entries, { kind: "recent", now, minutes: 5 }).map((item) => item.id).join(), recent.id);
+  assert.equal(paymentsInRange(entries, { kind: "added", from: "2026-12-16", to: "2026-12-16" }).length, 3);
+  assert.equal(paymentsInRange(entries, { kind: "payment", from: "2026-12-01", to: "2026-12-15" }).length, 3);
 });
 
 const header = "Transaction Date,Post Date,Description,Category,Type,Amount,Memo";
@@ -172,6 +188,8 @@ test("import reuses merchant IDs and undo preserves unrelated or edited entries"
   assert.equal(ledger.entries.length, 1);
   assert.equal(batch.draft.specific.length, 2);
   assert.equal(batch.entries[0].specific, batch.entries[1].specific);
+  assert.ok(paymentDates.paymentAddedAt(batch.entries[0].id));
+  assert.equal(paymentDates.paymentAddedAt(batch.entries[0].id), paymentDates.paymentAddedAt(batch.entries[1].id));
   assert.equal(batch.entries[0].context[0], "trip");
   assert.equal(reviewPurchases(purchases, batch.draft).some((row) => row.selected), false);
   const withEdit = { ...batch.draft, entries: [ledger.entries[0], batch.entries[0], { ...batch.entries[1], note: "Edited" }] };

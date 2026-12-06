@@ -657,12 +657,23 @@ label input { color: var(--text); font-size: 14px; }
   .theme-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.inbox-entry-start:empty { display: none; }
-.inbox-entry-start { margin-bottom: 10px; }
-.inbox-trigger { white-space: nowrap; }
+.calendar-bar .bar-right:has(.inbox-trigger) { flex-wrap: wrap; }
+.inbox-trigger { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.inbox-trigger svg { flex: none; }
 .payment-inbox { width: min(720px, calc(100% - 24px)); }
-.inbox-upload { display: grid; gap: 6px; font-weight: 600; }
-.inbox-upload input { width: 100%; min-height: 44px; height: auto; font-weight: normal; }
+.inbox-drop {
+  position: relative; display: flex; align-items: center; gap: 12px; padding: 16px;
+  border: 1px dashed var(--line); border-radius: 12px !important; background: var(--bg);
+  cursor: pointer;
+}
+.inbox-drop:hover, .inbox-drop:focus-within, .inbox-drop[data-dragging] {
+  border-color: var(--accent); background: var(--soft);
+}
+.inbox-drop svg { flex: none; color: var(--accent); }
+.inbox-drop span { min-width: 0; overflow-wrap: anywhere; }
+.inbox-drop small { display: block; }
+.inbox-drop input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.inbox-drop[aria-disabled="true"] { opacity: .6; cursor: default; }
 .inbox-batch, .inbox-actions, .inbox-labels { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .inbox-batch { margin-top: 18px; }
 .inbox-batch strong { flex: 1 1 auto; }
@@ -672,6 +683,7 @@ label input { color: var(--text); font-size: 14px; }
 .inbox-payment-heading input { margin: 0; width: 18px; height: 18px; }
 .inbox-payment-heading span { overflow-wrap: anywhere; }
 .inbox-payment-heading small { display: block; }
+.inbox-payee { display: inline-block; padding: 2px 7px; border-radius: 5px !important; max-width: 100%; }
 .inbox-labels { margin: 6px 0 0 32px; }
 .inbox-labels .tsel { min-width: 110px; }
 .inbox-labels details[open] { flex-basis: 100%; }
@@ -686,3 +698,19 @@ label input { color: var(--text); font-size: 14px; }
   .payment-inbox .btn, .payment-inbox .tsel-btn { min-height: 44px; }
   .inbox-labels details { width: 100%; }
 }
+
+.inbox-review-footer {
+  position: sticky; bottom: -1px; z-index: 2; padding: 10px 0; border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.payment-data-panel > p { margin: 0 0 14px; }
+.payment-data-actions, .payment-range-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.payment-range-fields label { display: grid; flex: 1 1 140px; gap: 5px; font-weight: 600; }
+.payment-range-fields :is(select,input) { width: 100%; }
+.payment-data-actions { align-items: center; margin-top: 14px; }
+.payment-data-actions button:disabled, .payment-delete-dialog button:disabled { opacity: .55; cursor: default; }
+.payment-delete-list { list-style: none; padding: 0; margin: 14px 0; }
+.payment-delete-list li { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 8px 0; }
+.payment-delete-list span { min-width: 0; overflow-wrap: anywhere; }
+.payment-delete-list small { display: block; }
+.payment-delete-list strong { white-space: nowrap; }
