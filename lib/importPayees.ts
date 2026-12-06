@@ -195,7 +195,7 @@ const merchants = [
     name: "Lime",
     palette: { color: "#1B2B00", bg: "#B8E838" },
     aliases: ["lime scooter", "lime scooters"],
-    description: /^lime(?:$|\s*\*\s*(?:\d+\s+)?rides?\b|\s*\*.*\bli\.me\b)/,
+    description: /^lime(?:$|\s*\*\s*(?:(?:\d+\s+)?rides?\b|\d+[a-z]{4}\b)|\s*\*.*\bli\.me\b)/,
   },
   {
     name: "MARTA",
@@ -222,13 +222,17 @@ export function isTechDiningPandaPurchase(description: string) {
   return techDiningPanda.test(withoutProcessor(key(description)));
 }
 
-export function suggestImportPayee(description: string, payees: Tag[]) {
-  const descriptor = key(description);
+function findMerchant(descriptor: string) {
   const merchantDescriptor = withoutProcessor(descriptor);
   const diningVenue = techDiningPanda.test(merchantDescriptor) ? "panda express" :
     /^tech dining\s*[-:]\s*(.+)$/.exec(merchantDescriptor)?.[1];
-  const merchant = merchants.find((entry) => entry.description.test(merchantDescriptor) ||
+  return merchants.find((entry) => entry.description.test(merchantDescriptor) ||
     (diningVenue && entry.description.test(diningVenue)));
+}
+
+export function suggestImportPayee(description: string, payees: Tag[]) {
+  const descriptor = key(description);
+  const merchant = findMerchant(descriptor);
   const canonical = merchant ? key(merchant.name) : "";
   const names = new Set(merchant ? [canonical, ...merchant.aliases] : [descriptor]);
   const matches = payees.filter((tag) => names.has(key(tag.name)));
@@ -241,6 +245,20 @@ export function suggestImportPayee(description: string, payees: Tag[]) {
 
   const canCreate = merchant && !matches.length && payees.length < 500;
   return { group, payee: canCreate ? { id: "", text: merchant.name } : { id: "", text: "" } };
+}
+
+export function cleanupPayeeTarget(name: string, payees: Tag[]) {
+  const descriptor = key(name);
+  const merchant = findMerchant(descriptor);
+  if (!merchant || descriptor === key(merchant.name) || merchant.aliases.includes(descriptor)) return null;
+  // A similar name alone is not enough to merge an existing label.
+  if (withoutProcessor(descriptor) === descriptor && !/[*#/]|\b\d{2,}\b/.test(descriptor)) return null;
+
+  const names = new Set([key(merchant.name), ...merchant.aliases]);
+  const existing = payees.filter((payee) => names.has(key(payee.name)));
+  const active = existing.filter((payee) => !payee.archived);
+  if (active.length > 1 || (!active.length && existing.length)) return null;
+  return { name: merchant.name, payee: active[0] };
 }
 
 export function merchantPalette(name: string) {

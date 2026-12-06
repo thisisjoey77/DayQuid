@@ -5,18 +5,20 @@ import { useMemo, useState } from "react";
 import { merchantPalette } from "@/lib/importPayees";
 import { useLedger, type Data, type Kind } from "@/lib/store";
 import { OptionSelect } from "./OptionSelect";
+import { PayeeCleanup } from "./PayeeCleanup";
 import { Chip } from "./Chip";
 import { ReviewLabels } from "./ReviewLabels";
 import { SlidingTabs } from "./SlidingTabs";
 
 function TagList({ kind, title, singular }: { kind: Kind; title: string; singular: string }) {
-  const { draft, tag, addTag, updateTag, applyReview } = useLedger();
+  const { draft, tag, addTag, updateTag, applyReview, saving, saveError, conflict } = useLedger();
   const tags = draft[kind];
   const [name, setName] = useState("");
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState("");
   const [review, setReview] = useState<{ before: Data; id: string } | null>(null);
-  const [undo, setUndo] = useState<{ before: Data; after: Data } | null>(null);
+  const [cleanup, setCleanup] = useState<Data | null>(null);
+  const [undo, setUndo] = useState<{ before: Data; after: Data; message: string } | null>(null);
   const usage = useMemo(() => {
     const counts = new Map<string, number>();
     for (const row of [...draft.entries, ...draft.subscriptions]) {
@@ -43,12 +45,14 @@ function TagList({ kind, title, singular }: { kind: Kind; title: string; singula
             value={name} onChange={(event) => setName(event.target.value)} />
           <button className="btn primary" type="submit" disabled={!name.trim() || tags.length >= 500}>Add</button>
         </form>
+        {kind === "specific" && <button className="btn" type="button" disabled={saving || !!saveError || !!conflict}
+          onClick={() => setCleanup(draft)}>Review cleanup</button>}
       </div>
       {tags.length >= 500 && <p className="muted small">This list has reached its limit of 500.</p>}
       {undo?.after === draft && (
         <div className="organize-notice" role="status">
-          <span>Label changes applied.</span>
-          <button type="button" className="btn" onClick={() => {
+          <span>{saving ? "Saving calendar…" : undo.message}</span>
+          <button type="button" className="btn" disabled={saving || !!saveError || !!conflict} onClick={() => {
             if (applyReview(undo.after, { ...undo.before })) setUndo(null);
           }}>Undo</button>
         </div>
@@ -124,7 +128,9 @@ function TagList({ kind, title, singular }: { kind: Kind; title: string; singula
         })}
       </div>
       {review && <ReviewLabels before={review.before} source={review.id} kind={kind} close={() => setReview(null)}
-        applied={(after) => { setUndo({ before: review.before, after }); setReview(null); }} />}
+        applied={(after) => { setUndo({ before: review.before, after, message: "Label changes applied." }); setReview(null); }} />}
+      {cleanup && <PayeeCleanup before={cleanup} close={() => setCleanup(null)}
+        applied={(after) => { setUndo({ before: cleanup, after, message: "Payees cleaned up." }); setCleanup(null); }} />}
     </section>
   );
 }

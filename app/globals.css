@@ -770,3 +770,19 @@ button.payee-category-heading:focus-visible {
 @media (max-width: 680px) {
   .payee-category-chips button { min-height: 36px; }
 }
+
+.organize-toolbar > .btn { white-space: nowrap; }
+.organize-toolbar > .btn:disabled, .payee-cleanup-dialog .btn:disabled { opacity: .55; cursor: default; }
+.payee-cleanup-groups { display: grid; gap: 10px; max-height: min(48dvh, 400px); overflow: auto; overscroll-behavior: contain; padding: 4px 3px; margin-top: 12px; }
+.payee-cleanup-group { min-width: 0; margin: 0; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px !important; }
+.payee-cleanup-group legend { max-width: 100%; padding: 0 4px; }
+.payee-cleanup-group legend .chip, .payee-cleanup-source .chip { white-space: normal; overflow-wrap: anywhere; }
+.payee-cleanup-group legend small { margin-inline-start: 6px; }
+.payee-cleanup-source { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; min-height: 38px; cursor: pointer; }
+.payee-cleanup-source + .payee-cleanup-source { border-top: 1px solid var(--line); }
+.payee-cleanup-source input { width: 16px; height: 16px; margin: 0; }
+.payee-cleanup-source .chip { justify-self: start; }
+@media (max-width: 520px) {
+  .payee-cleanup-source { grid-template-columns: auto minmax(0, 1fr); padding: 5px 0; }
+  .payee-cleanup-source small { grid-column: 2; }
+}

@@ -268,3 +268,68 @@ test("import reuses merchant IDs and undo preserves unrelated or edited entries"
   assert.equal(undone.draft.entries.map((entry) => entry.id).join(","), `manual,${batch.entries[1].id}`);
   assert.equal(undone.draft.entries[1].note, "Edited");
 });
+
+const { planPayeeCleanup, applyPayeeCleanup } = load("payeeCleanup", (name) => {
+  const modules = { "./importPayees": importPayees, "./payees": payees };
+  assert.ok(modules[name], name);
+  return modules[name];
+});
+
+test("cleanup merges reviewed labels into the existing payee and preserves payment and subscription details", () => {
+  const existing = { ...tag("lime", "Lime"), bg: "#112233", pinned: true };
+  const account = {
+    ...ledger,
+    specific: [existing, tag("raw", "LIME*2YASW"), tag("unchecked", "LIME*2 RIDES SAMPLE LI.ME"), tag("unrelated", "Lime Fresh Mexican")],
+    entries: [
+      { ...payment("original", 7, "raw"), note: "Original statement descriptor", context: ["trip"] },
+      payment("keep", 8, "unchecked"),
+      payment("other", 9, "unrelated"),
+    ],
+    subscriptions: [{ id: "plan", specific: "raw", general: "work", context: ["trip"], endsOn: "", plans: [{ amount: 7, cadence: "monthly" }] }],
+  };
+  const groups = planPayeeCleanup(account);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].destination, existing);
+  assert.equal(groups[0].sources.map(({ payee }) => payee.id).join(), "raw,unchecked");
+  assert.equal(groups[0].sources[0].payments, 1);
+  assert.equal(groups[0].sources[0].subscriptions, 1);
+
+  const after = applyPayeeCleanup(account, groups, new Set(["raw"]));
+  assert.equal(after.specific.map((payee) => payee.id).join(), "lime,unchecked,unrelated");
+  assert.equal(after.specific[0], existing);
+  assert.deepEqual({ ...after.entries[0] }, { ...account.entries[0], specific: "lime" });
+  assert.deepEqual({ ...after.subscriptions[0] }, { ...account.subscriptions[0], specific: "lime" });
+  assert.equal(after.entries[1], account.entries[1]);
+  assert.equal(after.entries[2], account.entries[2]);
+  assert.equal(account.entries[0].specific, "raw");
+});
+
+test("cleanup creates one destination for used aliases and removes unused labels without adding empty payees", () => {
+  const account = {
+    ...ledger,
+    specific: [tag("a", "TARGET T-1234"), tag("b", "TARGET T-4321"), tag("unused", "CVS/PHARMACY #1234")],
+    entries: [payment("a", 5, "a"), payment("b", 6, "b")],
+  };
+  const groups = planPayeeCleanup(account);
+  const after = applyPayeeCleanup(account, groups, new Set(["a", "b", "unused"]));
+  assert.equal(after.specific.length, 1);
+  assert.equal(after.specific[0].name, "Target");
+  assert.equal(after.specific[0].bg, "#B3182B");
+  assert.equal(after.entries[0].specific, after.specific[0].id);
+  assert.equal(after.entries[1].specific, after.specific[0].id);
+  assert.equal(planPayeeCleanup(after).length, 0);
+});
+
+test("cleanup leaves ambiguous, archived, and custom labels for manual review", () => {
+  const account = {
+    ...ledger,
+    specific: [
+      tag("lime", "Lime"), tag("scooters", "Lime Scooters"), tag("lime-raw", "LIME*2YASW"),
+      { ...tag("target", "Target"), archived: true }, tag("target-raw", "TARGET T-1234"),
+      { ...tag("archived-source", "CVS/PHARMACY #1234"), archived: true },
+      tag("custom", "Tin Drum Lunch"),
+      tag("dup", "BEST BUY 1234"), tag("dup", "Other Store"),
+    ],
+  };
+  assert.equal(planPayeeCleanup(account).length, 0);
+});
