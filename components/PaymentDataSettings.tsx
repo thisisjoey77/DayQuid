@@ -5,6 +5,14 @@ import { money } from "@/lib/date";
 import { paymentsInRange, type PaymentRange } from "@/lib/paymentDates";
 import { useLedger, type Data, type Entry } from "@/lib/store";
 
+import { OptionSelect } from "./OptionSelect";
+
+const filterOptions = [{ id: "payment", label: "Payment date" }, { id: "added", label: "Date added" }];
+const rangeOptions = [
+  { id: "5", label: "Last 5 minutes" }, { id: "10", label: "Last 10 minutes" },
+  { id: "60", label: "Last hour" }, { id: "dates", label: "Choose dates" },
+];
+
 export function PaymentDataSettings() {
   const { draft, tag, saving, conflict, saveError, applyReview } = useLedger();
   const [basis, setBasis] = useState<"payment" | "added">("payment");
@@ -61,17 +69,13 @@ export function PaymentDataSettings() {
         <p className="muted">Choose a range and review the matching payments before deleting them.</p>
         <form onSubmit={(event) => { event.preventDefault(); review(); }}>
           <div className="payment-range-fields">
-            <label>Filter by
-              <select value={basis} onChange={(event) => setBasis(event.target.value === "payment" ? "payment" : "added")}>
-                <option value="payment">Payment date</option><option value="added">Date added</option>
-              </select>
-            </label>
-            {basis === "added" && <label>Range
-              <select value={interval} onChange={(event) => setInterval(event.target.value)}>
-                <option value="5">Last 5 minutes</option><option value="10">Last 10 minutes</option>
-                <option value="60">Last hour</option><option value="dates">Choose dates</option>
-              </select>
-            </label>}
+            <div className="select-field"><span>Filter by</span>
+              <OptionSelect label="Filter by" options={filterOptions} value={basis}
+                onChange={(value) => setBasis(value === "payment" ? "payment" : "added")} />
+            </div>
+            {basis === "added" && <div className="select-field"><span>Range</span>
+              <OptionSelect label="Range" options={rangeOptions} value={interval} onChange={setInterval} />
+            </div>}
             {!recent && <>
               <label>From<input type="date" required value={dates.from} max={dates.to || undefined}
                 onChange={(event) => setDates({ ...dates, from: event.target.value })} /></label>

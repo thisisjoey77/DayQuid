@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { merchantPalette } from "@/lib/importPayees";
 import { useLedger, type Data, type Kind } from "@/lib/store";
+import { OptionSelect } from "./OptionSelect";
 import { Chip } from "./Chip";
 import { ReviewLabels } from "./ReviewLabels";
 import { SlidingTabs } from "./SlidingTabs";
@@ -83,11 +84,17 @@ function TagList({ kind, title, singular }: { kind: Kind; title: string; singula
                         if (name !== item.name) updateTag(kind, item.id, { name });
                       }} /></label>
                     {kind === "general" && !hasChildren && (
-                      <label>Parent category<select value={item.parent ?? ""} onChange={(event) => updateTag(kind, item.id, { parent: event.target.value })}>
-                        <option value="">Top level</option>
-                        {item.parent && !parents.some((parent) => parent.id === item.parent) && <option value={item.parent}>{tag(kind, item.parent)?.name ?? "Current parent"}</option>}
-                        {parents.filter((parent) => parent.id !== item.id).map((parent) => <option key={parent.id} value={parent.id}>{parent.name}</option>)}
-                      </select></label>
+                      <div className="select-field"><span>Parent category</span>
+                        <OptionSelect label="Parent category" value={item.parent ?? ""}
+                          onChange={(value) => updateTag(kind, item.id, { parent: value })}
+                          options={[
+                            { id: "", label: "Top level" },
+                            ...(item.parent && !parents.some((parent) => parent.id === item.parent)
+                              ? [{ id: item.parent, label: tag(kind, item.parent)?.name ?? "Current parent" }] : []),
+                            ...parents.filter((parent) => parent.id !== item.id).map((parent) =>
+                              ({ id: parent.id, label: parent.name, tag: parent })),
+                          ]} />
+                      </div>
                     )}
                     <div className="organize-colors">
                       <label>Text<input type="color" value={display.color} disabled={!!item.parent} onChange={(event) => updateTag(kind, item.id, { color: event.target.value })} /></label>

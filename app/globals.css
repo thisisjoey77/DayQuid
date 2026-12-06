@@ -260,10 +260,11 @@ a.brand { color: inherit; }
 .cell:active { transform: scale(0.985); }
 .bar-fill { transition: width .4s ease; }
 
+:root { --dropdown-inset: 14px; }
 .tsel { position: relative; width: 160px; }
 .tsel-btn {
   width: 100%; height: 34px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 14px 0 10px; background: var(--bg); border: 1px solid var(--line); text-align: left;
+  padding: 0 var(--dropdown-inset) 0 10px; background: var(--bg); border: 1px solid var(--line); text-align: left;
 }
 .tsel-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tsel-btn:hover { background: var(--soft); }
@@ -278,6 +279,16 @@ a.brand { color: inherit; }
 .tsel-opt {
   display: flex; align-items: center; width: 100%; padding: 7px 10px; background: none; border: 0; text-align: left;
 }
+.option-select { max-width: 100%; }
+.option-select:has(.tsel-btn.open) { z-index: 12; }
+.option-select .tsel-btn { border-radius: 8px !important; }
+.option-select .tsel-btn .chip { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.option-select .tsel-menu { width: 100%; overscroll-behavior: contain; }
+.option-select .tsel-menu[data-above] { top: auto; bottom: calc(100% + 4px); transform-origin: bottom; }
+.option-select .tsel-opt > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.option-select .tsel-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; box-shadow: none; }
+.select-field { min-width: 0; }
+.select-field > .option-select { width: 100%; }
 .tsel-opt:hover { background: var(--hover); }
 .tsel-opt.on { box-shadow: inset 2px 0 0 var(--accent); background: var(--soft); }
 .tsel-opt:active { transform: none; }
@@ -466,7 +477,7 @@ label input { color: var(--text); font-size: 14px; }
   max-width: 100%;
   border-radius: 999px !important;
 }
-.view-trigger { background: var(--soft); border-color: var(--line); color: var(--text); font-weight: 600; }
+.view-trigger { padding-inline-end: var(--dropdown-inset); background: var(--soft); border-color: var(--line); color: var(--text); font-weight: 600; }
 .view-trigger:hover, .view-filter-pill:hover { background: var(--hover); }
 .view-trigger > span:nth-child(2), .view-filter-pill > span:first-child {
   overflow: hidden;
@@ -556,14 +567,17 @@ label input { color: var(--text); font-size: 14px; }
 .organize-editor { background: var(--soft); border-top: 1px solid var(--line); padding: 12px; }
 .organize-fields { align-items: flex-end; }
 .organize-fields > label { flex: 1 1 145px; }
-.organize-fields select { width: 100%; }
+.organize-fields > .select-field { flex: 1 1 145px; }
+.organize-fields > .select-field > span { display: block; margin-bottom: 4px; }
+.organize-card:has(.option-select .tsel-btn.open) { overflow: visible; position: relative; z-index: 12; }
+.organize-editor { border-radius: 0 0 11px 11px !important; }
 .organize-actions:empty { display: none; }
 .organize-actions { justify-content: space-between; margin-top: 12px; }
 .organize-notice { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--soft); padding: 8px 12px; margin: 0 0 8px; }
 .check-label { display: flex; flex-direction: row; align-items: center; gap: 7px; cursor: pointer; }
 .check-label input[type="checkbox"] { height: 16px; width: 16px; margin: 0; flex: none; accent-color: var(--accent); }
 .tag-dialog > label { margin-top: 10px; }
-.tag-dialog select { width: 100%; }
+.tag-dialog > .select-field { display: grid; gap: 4px; margin-top: 10px; }
 .tag-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .review-uses { max-height: 30vh; overflow-y: auto; padding: 4px; margin: 12px 0; }
 .review-uses .check-label { min-height: 32px; border-bottom: 1px solid var(--line); }
@@ -705,9 +719,9 @@ label input { color: var(--text); font-size: 14px; }
   background: var(--bg);
 }
 .payment-data-panel > p { margin: 0 0 14px; }
-.payment-data-actions, .payment-range-fields { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
-.payment-range-fields label { display: grid; flex: 1 1 140px; gap: 5px; font-weight: 600; }
-.payment-range-fields :is(select,input) { width: 100%; }
+.payment-data-actions, .payment-range-fields { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.payment-range-fields :is(label, .select-field) { display: grid; flex: 1 1 140px; gap: 5px; font-weight: 600; }
+.payment-range-fields input { width: 100%; border-radius: 8px !important; }
 .payment-data-actions { align-items: center; margin-top: 14px; }
 .payment-data-actions button:disabled, .payment-delete-dialog button:disabled { opacity: .55; cursor: default; }
 .payment-delete-list { list-style: none; padding: 0; margin: 14px 0; }

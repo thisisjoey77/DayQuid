@@ -305,7 +305,7 @@
     height: 11px;
     margin: 0;
   }
-  :root:is([data-theme="aero"], [data-theme="y2k"], [data-theme="pulse"]) [data-calendar-view="month"] .tsel-btn { padding-inline: 7px; font-size: 12px; }
+  :root:is([data-theme="aero"], [data-theme="y2k"], [data-theme="pulse"]) [data-calendar-view="month"] .tsel-btn { padding-inline-start: 7px; padding-inline-end: var(--dropdown-inset); font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .theme-atmosphere { display: none; }

@@ -17,6 +17,7 @@ and actions easy to scan. Use this guide for shared interface decisions and the
 | Element | DayQuid pattern |
 | --- | --- |
 | Primary or secondary action | Use `.btn` and add `.primary` for the primary action. Use a link for navigation and a button for an in-place action. The desktop baseline is 34 px high. Increase the touch target where a compact control would be hard to tap. |
+| Single-choice menu | Use [OptionSelect](../components/OptionSelect.tsx) for app-owned choices. Keep the chevron inset with the shared dropdown spacing and give the label room to truncate. Match the trigger and popup widths and keep the menu scrollable. |
 | Category | Use [TagSelect](../components/TagSelect.tsx) for ledger categories. It shows the same colored chip, chevron, focus state, and menu as the calendar. Show **Uncategorized** when a tool can explicitly clear a category. |
 | Payee | Use [PayeeField](../components/PayeeField.tsx) for one payee and [LabelPicker](../components/LabelPicker.tsx) for searchable multi-select. Reuse the same chips as the calendar and filters. |
 | Context tags | Use the shared context picker and keep multiple selections visible. Context tags, payees, and categories have separate jobs. |
@@ -44,7 +45,7 @@ until the user chooses **Use default colors**.
 ## Verification
 
 Compare a new flow with its closest existing surface. Check laptop and phone
-widths, long labels, open menus, horizontal overflow, and pointer and keyboard
+widths, long labels, open menus near viewport edges, chevron padding, horizontal overflow, and pointer and keyboard
 interaction. Check hover and focus on selected controls, disabled states, Escape
 and dismissal, save errors, and reduced motion. Use the [theme brief](theme-direction.md) when changes affect its
 immersive themes. Use a populated calendar to confirm shared controls still fit
