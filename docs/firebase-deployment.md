@@ -134,7 +134,11 @@ If the unit uses EnvironmentFile, set any existing GOOGLE_APPLICATION_CREDENTIAL
 
 ## Release the frontend and verify access
 
-Set NEXT_PUBLIC_API_URL and the six NEXT_PUBLIC_FIREBASE_* variables listed in the README in the frontend build environment, then release through the existing frontend host.
+In the DayQuid Vercel project, open **Settings → Environment Variables**. Add the six `NEXT_PUBLIC_FIREBASE_*` values from the Firebase web app configuration and set `NEXT_PUBLIC_API_URL` to the public HTTPS API origin. Select **Production** for each variable. The service-account JSON belongs on Lightsail.
+
+Redeploy the Firebase frontend from the **Deployments** tab after saving the variables. Next.js embeds the values during the build. The local `.env.local` file is Git-ignored and stays on the development machine. [Vercel environment variables](https://vercel.com/docs/environment-variables)
+
+Open the production site in a fresh private window. A sign-in attempt from the Firebase form should be followed by `GET /me` after verification. A tab that still sends `POST /auth/signin` is running the older frontend and needs to reload.
 
 ```sh
 npm ci
