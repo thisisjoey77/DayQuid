@@ -42,6 +42,14 @@ until the user chooses **Use default colors**.
 - Show the recognizable payee first in Payment Inbox and keep the bank description available for review. Respect individual edits when applying a correction to similar rows.
 - Preview bulk changes with the destination and the affected records. Keep the consequences visible in the review dialog, especially effects on subscriptions. Use a distinct destructive action for deletes, and show undo where DayQuid can safely restore the change.
 
+## Public landing page
+
+Use Inter, solid surfaces, and the DayQuid accent for the main action. Show
+actual DayQuid screens with sample payments in the product tour. Capture
+desktop and phone layouts from the app and keep walkthrough controls clearly
+separate from the captured screens. Keep transitions brief and respect
+reduced-motion settings.
+
 ## Verification
 
 Compare a new flow with its closest existing surface. Check laptop and phone
