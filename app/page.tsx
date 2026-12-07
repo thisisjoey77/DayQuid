@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Instrument_Serif } from "next/font/google";
 import { SpendingPreview } from "@/components/SpendingPreview";
 import styles from "./landing.module.css";
-
-const editorial = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--landing-editorial" });
 
 const description = "DayQuid is a spending calendar. Track daily expenses, review Chase CSV imports, and keep subscriptions in view.";
 
@@ -41,7 +38,7 @@ const features = [
 
 export default function Home() {
   return (
-    <div className={`${styles.landing} ${editorial.variable}`}>
+    <div className={styles.landing}>
       <header className={styles.header}>
         <div className={`${styles.wrap} ${styles.headerInner}`}>
           <Link className={styles.brand} href="/">
@@ -57,18 +54,18 @@ export default function Home() {
       <main>
         <section className={`${styles.wrap} ${styles.hero}`} aria-labelledby="landing-title">
           <div className={styles.intro}>
-            <h1 id="landing-title">Your spending,<br /><em>day by day.</em></h1>
+            <h1 id="landing-title">Your spending, day by day.</h1>
             <p>See your purchases and subscriptions on one calendar. Add payments as you go or bring in a Chase CSV.</p>
             <div className={styles.heroActions}>
               <Link className={`btn primary ${styles.button}`} href="/month" prefetch={false}>Open DayQuid <Arrow /></Link>
-              <a className={styles.textAction} href="#demo">Try the demo <Arrow down /></a>
+              <a className={styles.textAction} href="#demo">See DayQuid in action <Arrow down /></a>
             </div>
           </div>
-          <SpendingPreview />
         </section>
+        <SpendingPreview />
         <section className={styles.features} aria-labelledby="features-title">
           <div className={styles.wrap}>
-            <h2 id="features-title">A clearer picture of your month.</h2>
+            <h2 id="features-title">Built around your calendar.</h2>
             <div className={styles.featureGrid}>
               {features.map((feature) => (
                 <article key={feature.icon} className={styles.feature}>
