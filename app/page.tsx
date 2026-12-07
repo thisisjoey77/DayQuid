@@ -42,7 +42,7 @@ export default function Home() {
       <header className={styles.header}>
         <div className={`${styles.wrap} ${styles.headerInner}`}>
           <Link className={styles.brand} href="/">
-            <Image src="/logo.webp" alt="" width={29} height={29} priority />
+            <Image className="brand-logo" src="/logo.webp" alt="" width={29} height={29} priority />
             DayQuid
           </Link>
           <nav className={styles.navigation} aria-label="Main navigation">
@@ -80,7 +80,7 @@ export default function Home() {
       </main>
       <footer className={`${styles.wrap} ${styles.footer}`}>
         <Link className={styles.brand} href="/">
-          <Image src="/logo.webp" alt="" width={23} height={23} />
+          <Image className="brand-logo" src="/logo.webp" alt="" width={23} height={23} />
           DayQuid
         </Link>
         <Link className={styles.textAction} href="/month" prefetch={false}>Open DayQuid <Arrow /></Link>

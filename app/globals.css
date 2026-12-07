@@ -41,12 +41,13 @@ input[type="color"] { padding: 2px; width: 44px; cursor: pointer; }
 }
 .brand { font-weight: 600; letter-spacing: -0.01em; }
 .brand { display: inline-flex; align-items: center; gap: 8px; }
-.brand-logo { width: 24px; height: 24px; object-fit: contain; }
+.brand-logo { flex: none; object-fit: contain; }
 .brand-text { line-height: 1; }
 .tabs { display: flex; gap: 4px; }
 a.tab, a.btn, a.brand { text-decoration: none; }
 a.tab { display: inline-block; }
 a.btn { display: inline-flex; align-items: center; color: inherit; }
+.btn > svg, .google-sign-in > img { flex: none; }
 a.brand { color: inherit; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
 
