@@ -26,7 +26,7 @@ export function Header() {
 
   return (
     <header className="top">
-      <Link href="/" className="brand">
+      <Link href="/month" className="brand" aria-label="DayQuid current month">
         <Image src="/logo.webp" alt="DayQuid logo" width={24} height={24} className="brand-logo" />
         <span className="brand-text">DayQuid</span>
       </Link>
