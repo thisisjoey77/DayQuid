@@ -8,9 +8,8 @@ export const metadata: Metadata = {
   title: "DayQuid",
   description: "Daily spending tracker",
   icons: {
-    icon: "/logo.webp",
-    shortcut: "/logo.webp",
-    apple: "/logo.webp",
+    icon: { url: "/dayquid-favicon.png", sizes: "48x48", type: "image/png" },
+    apple: { url: "/dayquid-apple-touch.png", sizes: "180x180", type: "image/png" },
   },
 };
 

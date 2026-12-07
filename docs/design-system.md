@@ -24,6 +24,10 @@ and actions easy to scan. Use this guide for shared interface decisions and the
 | Label chip | Use [Chip](../components/Chip.tsx). Keep compact label geometry and the saved foreground and fill. Truncate long bank descriptions in dense boards and keep the full text available. |
 | Panel and dialog | Use the existing bordered cards, `.settings-panel`, and `.glass-dialog`. Standard controls that already have rounded geometry generally use 8 px, cards around 10–14 px, and glass dialogs 20 px. Follow the reference component’s exact shape. Preserve each theme’s geometry overrides. |
 
+Keep logos and action icons from shrinking next to text. Preserve the logo’s
+aspect ratio when fitting it into a square and use a square canvas for browser
+and home-screen icons.
+
 A control that fills a rounded card must follow the card silhouette when hovered,
 pressed, or selected. Clip the fill at the card edge and keep keyboard focus
 visible with an inset outline. Check empty cards as well as populated cards.
